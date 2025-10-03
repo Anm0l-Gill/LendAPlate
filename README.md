@@ -1,7 +1,7 @@
 # seng513-202509-group-24
 
 
-# test commit
+# test commit 2 by Daniel in VScode using github app
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
