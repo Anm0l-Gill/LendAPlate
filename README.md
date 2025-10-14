@@ -2,6 +2,7 @@
 
 
 # test commit 2 by Daniel in VScode using github app
+<!-- Test Commit by Kazi -->
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
