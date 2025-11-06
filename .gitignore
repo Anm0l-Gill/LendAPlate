@@ -31,6 +31,6 @@ staticfiles/
 .DS_Store
 Thumbs.db
 
-# Docker (optional)
+# Docker 
 docker-data/
 *.pid
