@@ -1,0 +1,24 @@
+services:
+  # optionally remove db here if you use a managed cloud DB
+  db:
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+  api:
+    # no env_file in prod; values come from CI/CD variables
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST}        # ex. managed DB hostname
+      DB_PORT: ${DB_PORT:-5432}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CORS_ORIGINS: ${DJANGO_CORS_ORIGINS}
+    command: gunicorn config.wsgi:application -b 0.0.0.0:8000
+
+  web:
+    command: ["npm","run","preview","--","--host"]
