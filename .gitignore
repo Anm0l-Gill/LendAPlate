@@ -1,2 +1,36 @@
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-*.log
+pnpm-debug.log*
+
+# Python / Django
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# Env / secrets
 .env
-.vscode
+**/.env
+.env.*
+*.pem
+*.key
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker (optional)
+docker-data/
+*.pid
