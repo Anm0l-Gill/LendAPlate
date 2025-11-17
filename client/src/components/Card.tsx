@@ -1,6 +1,9 @@
+/* Card component - container for food listings, settings sections, admin panels, etc. */
+
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/* Main Card container - has rounded corners, borders, shadows, and smooth hover effects */
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -8,7 +11,8 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
+      /* Large rounded corners, subtle border, white background, smooth shadow transitions on hover */
+      "rounded-2xl border-2 border-border/50 bg-card text-card-foreground shadow-lg hover:shadow-xl transition-shadow duration-300",
       className
     )}
     {...props}
@@ -16,6 +20,7 @@ const Card = React.forwardRef<
 ))
 Card.displayName = "Card"
 
+/* Card Header - top section of card, contains titles and descriptions */
 const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -24,6 +29,7 @@ const CardHeader = React.forwardRef<
 ))
 CardHeader.displayName = "CardHeader"
 
+/* Card Title - main heading inside a card (e.g., "Fresh Bread Loaves") */
 const CardTitle = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLHeadingElement>
@@ -31,7 +37,8 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
+      /* Large, bold text for card titles */
+      "text-xl font-bold leading-none tracking-tight text-foreground",
       className
     )}
     {...props}
@@ -39,6 +46,7 @@ const CardTitle = React.forwardRef<
 ))
 CardTitle.displayName = "CardTitle"
 
+/* Card Description - subtitle or supporting text in card header */
 const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
@@ -47,6 +55,7 @@ const CardDescription = React.forwardRef<
 ))
 CardDescription.displayName = "CardDescription"
 
+/* Card Content - main body area of the card, contains details like quantity, pickup time */
 const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -55,6 +64,7 @@ const CardContent = React.forwardRef<
 ))
 CardContent.displayName = "CardContent"
 
+/* Card Footer - bottom section of card, usually contains action buttons like "Claim Item" */
 const CardFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>

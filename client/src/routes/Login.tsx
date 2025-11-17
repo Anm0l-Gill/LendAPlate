@@ -1,3 +1,5 @@
+/* Login page - user authentication with email and password */
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -5,73 +7,89 @@ import { Input } from '@/components/Input'
 
 export default function Login() {
   const navigate = useNavigate()
+  /* Form state - stores email and password inputs */
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
+  /* Handle form submission - currently mocked, will call real API later */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
-    // TODO: connect to Django API later
-    // Mock login - always redirect to customer home
+    /* Mock login - in real app, would call backend API */
     setTimeout(() => {
       setIsLoading(false)
-      navigate('/')
+      navigate('/') /* Redirect to home page after login */
     }, 500)
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-green-600">LendAPlate</h1>
-          <p className="mt-2 text-muted-foreground">
-            Welcome back! Sign in to your account
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-1">
-              Email
-            </label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="Enter your email"
-            />
+    /* Full-screen centered login form with soft green-to-cream gradient background */
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-amber-50 to-green-100 px-4 py-12">
+      <div className="w-full max-w-md">
+        {/* White card with large rounded corners and shadow */}
+        <div className="bg-white rounded-3xl shadow-2xl p-8 space-y-6 border-2 border-green-100">
+          {/* Header section with plate icon, logo, and welcome message */}
+          <div className="text-center space-y-3">
+            <div className="inline-block p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg">
+              <span className="text-4xl">🍽️</span>
+            </div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
+              LendAPlate
+            </h1>
+            <p className="text-muted-foreground text-lg">
+              Welcome back! Sign in to your account
+            </p>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium mb-1">
-              Password
-            </label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="Enter your password"
-            />
+          {/* Login form with email and password fields */}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="email" className="block text-sm font-semibold mb-2 text-foreground">
+                Email
+              </label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="Enter your email"
+                className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-semibold mb-2 text-foreground">
+                Password
+              </label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="Enter your password"
+                className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
+              />
+            </div>
+
+            {/* Submit button shows loading state while signing in */}
+            <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
+              {isLoading ? 'Signing in...' : 'Sign In'}
+            </Button>
+          </form>
+
+          {/* Link to registration page for new users */}
+          <div className="text-center pt-2">
+            <p className="text-sm text-muted-foreground">
+              Don't have an account?{' '}
+              <Link to="/register" className="text-green-600 hover:text-green-700 font-semibold hover:underline transition-colors">
+                Register
+              </Link>
+            </p>
           </div>
-
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? 'Signing in...' : 'Sign In'}
-          </Button>
-        </form>
-
-        <div className="text-center">
-          <p className="text-sm text-muted-foreground">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:underline">
-              Register
-            </Link>
-          </p>
         </div>
       </div>
     </div>

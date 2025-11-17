@@ -1,17 +1,29 @@
+/* Business Home page - businesses create and manage their food listings */
+
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/Card'
 import { Input } from '@/components/Input'
 import { getBusinessListings, createListing, type Listing } from '@/lib/api'
+/* Food images for business listings */
+import breadImg from '@/assets/bread.jpg'
+import sandwichesImg from '@/assets/sandwiches.jpg'
+
+/* Map business listing IDs to food images */
+const imageMap: Record<number, string> = {
+  1: breadImg,
+  2: sandwichesImg,
+}
 
 export default function BusinessHome() {
+  /* State for business listings and create modal */
   const [listings, setListings] = useState<Listing[]>([])
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
 
-  // Form state for new listing
+  /* Form state for creating new food listing */
   const [newListing, setNewListing] = useState({
     title: '',
     description: '',
@@ -21,10 +33,11 @@ export default function BusinessHome() {
     expiry: ''
   })
 
+  /* Load business's own listings when page loads */
   useEffect(() => {
     const loadListings = async () => {
       try {
-        const data = await getBusinessListings()
+        const data = await getBusinessListings() /* Mock API - returns listings for this business */
         setListings(data)
       } catch (error) {
         console.error('Failed to load business listings:', error)
@@ -35,15 +48,16 @@ export default function BusinessHome() {
     loadListings()
   }, [])
 
+  /* Handle creating a new food listing - currently mocked */
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsCreating(true)
 
     try {
-      // TODO: connect to Django API later
+      /* Build listing object from form inputs */
       const listing: Omit<Listing, 'id'> = {
         title: newListing.title,
-        business: 'My Business', // Mock business name
+        business: 'My Business',
         quantity: parseInt(newListing.quantity),
         pickupWindow: newListing.pickupWindow,
         category: newListing.category,
@@ -52,9 +66,10 @@ export default function BusinessHome() {
         description: newListing.description
       }
 
-      const createdListing = await createListing(listing)
-      setListings(prev => [...prev, createdListing])
-      setShowCreateModal(false)
+      const createdListing = await createListing(listing) /* Mock API call */
+      setListings(prev => [...prev, createdListing]) /* Add to list */
+      setShowCreateModal(false) /* Close modal */
+      /* Reset form */
       setNewListing({
         title: '',
         description: '',
@@ -72,69 +87,77 @@ export default function BusinessHome() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center">Loading business dashboard...</div>
+          <div className="text-center text-green-700 font-semibold text-lg">Loading business dashboard...</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    /* Business dashboard with gradient background */
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-20 md:pb-8">
       <div className="container mx-auto px-4 py-8">
-        {/* Navigation to Customer View */}
+        {/* Link to switch to customer view */}
         <div className="mb-6">
           <Link to="/">
-            <Button variant="outline">← View as Customer</Button>
+            <Button variant="outline" className="rounded-xl">← View as Customer</Button>
           </Link>
         </div>
 
-        {/* My Food Listings Section */}
+        {/* Business listings section */}
         <div className="mb-8">
+          {/* Header with title and create button */}
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold">My Food Listings</h1>
-            <Button onClick={() => setShowCreateModal(true)}>
-              Create New Listing
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
+              My Food Listings
+            </h1>
+            <Button onClick={() => setShowCreateModal(true)} className="h-11 px-6 rounded-xl bg-gradient-to-r from-green-600 to-green-700">
+              + Create New Listing
             </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {listings.map((listing) => (
-              <Card key={listing.id}>
-                <div className="aspect-video bg-muted flex items-center justify-center">
-                  <span className="text-muted-foreground">Image Placeholder</span>
+              <Card key={listing.id} className="overflow-hidden hover:scale-105 transition-transform duration-300">
+                <div className="aspect-video bg-muted overflow-hidden">
+                  <img 
+                    src={imageMap[listing.id] || breadImg} 
+                    alt={listing.title}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <CardHeader>
-                  <CardTitle className="text-lg">{listing.title}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{listing.business}</p>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg text-foreground">{listing.title}</CardTitle>
+                  <p className="text-sm text-muted-foreground font-medium">📍 {listing.business}</p>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex justify-between text-sm">
-                      <span>Quantity:</span>
-                      <span className="font-medium">{listing.quantity} items</span>
+                      <span className="text-muted-foreground">Quantity:</span>
+                      <span className="font-semibold text-foreground">{listing.quantity} items</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span>Pickup:</span>
-                      <span className="font-medium">{listing.pickupWindow}</span>
+                      <span className="text-muted-foreground">Pickup:</span>
+                      <span className="font-semibold text-green-700">⏰ {listing.pickupWindow}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Category:</span>
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-secondary text-secondary-foreground">
+                    <div className="flex justify-between text-sm items-center">
+                      <span className="text-muted-foreground">Category:</span>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
                         {listing.category}
                       </span>
                     </div>
                     {listing.expiry && (
                       <div className="flex justify-between text-sm">
-                        <span>Expiry:</span>
-                        <span className="font-medium">{listing.expiry}</span>
+                        <span className="text-muted-foreground">Expiry:</span>
+                        <span className="font-semibold text-foreground">{listing.expiry}</span>
                       </div>
                     )}
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full h-10 rounded-xl">
                     Edit Listing
                   </Button>
                 </CardFooter>
@@ -143,18 +166,17 @@ export default function BusinessHome() {
           </div>
 
           {listings.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">No listings yet. Create your first listing!</p>
+            <div className="text-center py-16">
+              <p className="text-muted-foreground text-lg">No listings yet. Create your first listing!</p>
             </div>
           )}
         </div>
 
-        {/* Claims Section (Mock) */}
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-4">Claims on My Listings</h2>
+          <h2 className="text-3xl font-bold mb-4 text-foreground">Claims on My Listings</h2>
           <Card>
             <CardContent className="pt-6">
-              <p className="text-muted-foreground text-center py-8">
+              <p className="text-muted-foreground text-center py-12">
                 No claims yet. When customers claim your listings, they'll appear here.
               </p>
             </CardContent>
@@ -162,29 +184,32 @@ export default function BusinessHome() {
         </div>
       </div>
 
-      {/* Create Listing Modal */}
+      {/* Modal for creating new listing - shows when "+ Create New Listing" is clicked */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        /* Dark overlay with centered modal card */
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
             <CardHeader>
               <CardTitle>Create New Listing</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* Form with all required fields for a food listing */}
               <form onSubmit={handleCreateListing} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Title</label>
+                  <label className="block text-sm font-semibold mb-1">Title</label>
                   <Input
                     value={newListing.title}
                     onChange={(e) => setNewListing(prev => ({ ...prev, title: e.target.value }))}
                     required
                     placeholder="e.g., Fresh Bread Loaves"
+                    className="h-11 rounded-xl border-2"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Description</label>
+                  <label className="block text-sm font-semibold mb-1">Description</label>
                   <textarea
-                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-[80px] w-full rounded-xl border-2 border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={newListing.description}
                     onChange={(e) => setNewListing(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="Describe your food item"
@@ -192,43 +217,47 @@ export default function BusinessHome() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Category</label>
+                  <label className="block text-sm font-semibold mb-1">Category</label>
                   <Input
                     value={newListing.category}
                     onChange={(e) => setNewListing(prev => ({ ...prev, category: e.target.value }))}
                     required
                     placeholder="e.g., Bakery, Produce, Prepared"
+                    className="h-11 rounded-xl border-2"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Quantity</label>
+                  <label className="block text-sm font-semibold mb-1">Quantity</label>
                   <Input
                     type="number"
                     value={newListing.quantity}
                     onChange={(e) => setNewListing(prev => ({ ...prev, quantity: e.target.value }))}
                     required
                     placeholder="Number of items"
+                    className="h-11 rounded-xl border-2"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Pickup Window</label>
+                  <label className="block text-sm font-semibold mb-1">Pickup Window</label>
                   <Input
                     value={newListing.pickupWindow}
                     onChange={(e) => setNewListing(prev => ({ ...prev, pickupWindow: e.target.value }))}
                     required
                     placeholder="e.g., Today 2-4 PM"
+                    className="h-11 rounded-xl border-2"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Expiry Date</label>
+                  <label className="block text-sm font-semibold mb-1">Expiry Date</label>
                   <Input
                     type="date"
                     value={newListing.expiry}
                     onChange={(e) => setNewListing(prev => ({ ...prev, expiry: e.target.value }))}
                     required
+                    className="h-11 rounded-xl border-2"
                   />
                 </div>
               </form>
@@ -237,14 +266,14 @@ export default function BusinessHome() {
               <Button
                 variant="outline"
                 onClick={() => setShowCreateModal(false)}
-                className="flex-1"
+                className="flex-1 rounded-xl"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleCreateListing}
                 disabled={isCreating}
-                className="flex-1"
+                className="flex-1 rounded-xl"
               >
                 {isCreating ? 'Creating...' : 'Create Listing'}
               </Button>
