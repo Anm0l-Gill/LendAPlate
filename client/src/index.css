@@ -1,9 +1,13 @@
+/* Import Tailwind CSS framework - provides utility classes for styling */
 @import "tailwindcss";
 
+/* Import Tailwind CSS animation plugin for smooth transitions and animations */
 @plugin "tailwindcss-animate";
 
+/* Define custom dark mode variant - allows dark: prefix for dark theme styles */
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind theme configuration - defines custom CSS variables for the app */
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -42,26 +46,46 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Root color theme - defines the soft green + cream color palette using OKLCH colors */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Border radius for rounded corners throughout the app */
+  --radius: 0.75rem;
+  /* Light green tinted background for a fresh, organic feel */
+  --background: oklch(0.98 0.01 120);
+  /* Dark green text color for good readability */
+  --foreground: oklch(0.25 0.02 130);
+  /* Pure white for cards and elevated surfaces */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  /* Dark text on cards */
+  --card-foreground: oklch(0.25 0.02 130);
+  /* White background for popovers and dropdowns */
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* Dark text in popovers */
+  --popover-foreground: oklch(0.25 0.02 130);
+  /* Fresh green primary color - main brand color */
+  --primary: oklch(0.55 0.15 145);
+  /* White text on primary green buttons */
+  --primary-foreground: oklch(0.99 0 0);
+  /* Soft cream-like secondary color */
+  --secondary: oklch(0.95 0.015 90);
+  /* Green text on secondary backgrounds */
+  --secondary-foreground: oklch(0.35 0.08 140);
+  /* Muted background color for subtle areas */
+  --muted: oklch(0.96 0.01 100);
+  /* Gray text for less important content */
+  --muted-foreground: oklch(0.52 0.02 130);
+  /* Accent color for hover states and highlights */
+  --accent: oklch(0.92 0.025 100);
+  /* Dark green text on accent backgrounds */
+  --accent-foreground: oklch(0.3 0.08 135);
+  /* Red color for delete/destructive actions */
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Border color with green tint */
+  --border: oklch(0.88 0.015 110);
+  /* Border color for input fields */
+  --input: oklch(0.88 0.015 110);
+  /* Focus ring color (green) */
+  --ring: oklch(0.55 0.15 145);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -77,6 +101,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark mode theme colors (not currently active, but ready for future use) */
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -111,16 +136,22 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Base styles applied to all elements */
 @layer base {
+  /* Apply consistent border and focus ring colors to all elements */
   * {
     @apply border-border outline-ring/50;
   }
+  /* Body has soft green background with subtle gradient for visual interest */
   body {
     @apply bg-background text-foreground;
+    background-image: radial-gradient(circle at top right, oklch(0.96 0.02 110) 0%, transparent 50%);
   }
 }
 
+/* Custom utility classes */
 @layer utilities {
+  /* Hide scrollbars while keeping scroll functionality (used in nav) */
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
