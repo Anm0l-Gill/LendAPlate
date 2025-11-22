@@ -103,7 +103,7 @@ else:
         }
     }
 
-    AUTH_USER_MODEL = "api.User"
+    # AUTH_USER_MODEL = "api.User"
 
 
 # Password validation
