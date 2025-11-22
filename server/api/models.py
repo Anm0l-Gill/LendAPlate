@@ -50,11 +50,20 @@ class FoodListing(models.Model):
         default=0,
     )
     
+    @property
+    def is_free(self):
+        return self.price == 0  #is free
+
+    @property
+    def is_discounted(self):
+        return self.price > 0  #is discounted
+
     quantity = models.PositiveIntegerField()
     category = models.CharField(
         max_length=50,
         blank=True,
     )
+
     pickup_start = models.DateTimeField()
     pickup_end = models.DateTimeField()
     is_claimed = models.BooleanField(default=False)
