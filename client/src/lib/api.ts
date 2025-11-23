@@ -1,0 +1,114 @@
+// src/lib/api.ts
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+
+// Type definitions matching Django serializers
+export interface Business {
+  user_id: number;
+  user_role: string;
+  first_name: string;
+  last_name: string;
+  email_address: string;
+  username: string;
+  phone_number: string;
+}
+
+export interface Listing {
+  listing_id: number;
+  title: string;
+  description: string;
+  price: string | null;
+  quantity: number;
+  category: string | null;
+  expiration_date: string | null;
+  pickup_start: string | null;
+  pickup_end: string | null;
+  is_claimed: boolean;
+  created_at: string;
+  business: Business;
+}
+
+export interface Customer {
+  user_id: number;
+  user_role: string;
+  first_name: string;
+  last_name: string;
+  email_address: string;
+  username: string;
+  phone_number: string;
+}
+
+export interface Claim {
+  claim_id: number;
+  listing: Listing;
+  customer: Customer;
+  claim_time: string;
+}
+
+// API Functions
+
+/**
+ * Get all food listings
+ */
+export async function getListings(): Promise<Listing[]> {
+  const response = await fetch(`${API_BASE_URL}/listings/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch listings');
+  }
+  return response.json();
+}
+
+/**
+ * Get single listing by ID
+ */
+export async function getListing(listingId: number): Promise<Listing> {
+  const response = await fetch(`${API_BASE_URL}/listings/${listingId}/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch listing');
+  }
+  return response.json();
+}
+
+/**
+ * Claim a listing
+ */
+export async function claimListing(listingId: number, customerId: number): Promise<Claim> {
+  const response = await fetch(`${API_BASE_URL}/claims/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      listing_id: listingId,
+      customer_id: customerId,
+    }),
+  });
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to claim listing');
+  }
+  
+  return response.json();
+}
+
+/**
+ * Get all claims for a specific user
+ */
+export async function getUserClaims(userId: number): Promise<Claim[]> {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}/claims/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch claims');
+  }
+  return response.json();
+}
+
+/**
+ * Health check endpoint
+ */
+export async function healthCheck(): Promise<{ status: string }> {
+  const response = await fetch(`${API_BASE_URL}/health/`);
+  if (!response.ok) {
+    throw new Error('Health check failed');
+  }
+  return response.json();
+}
