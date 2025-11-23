@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import FoodListing, Claim
 from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
+from django.utils import timezone
 
 def health(request):
     return JsonResponse({"status": "ok"})
@@ -25,7 +26,11 @@ class ClaimCreateView(APIView):
         customer = s.validated_data["customer"]
 
         # create claim 
-        claim = Claim.objects.create(listing=listing, customer=customer)
+        claim = Claim.objects.create(
+            listing=listing, 
+            customer=customer,
+            claim_time=timezone.now()  
+        )
 
         # mark listing claimed (simple demo)
         FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)

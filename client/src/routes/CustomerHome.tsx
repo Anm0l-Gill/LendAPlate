@@ -1,10 +1,10 @@
-/* Customer Home page - browse and claim surplus food listings from businesses */
-
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/Card'
 import { Input } from '@/components/Input'
-import { getListings, type Listing } from '@/lib/api'
+
+import { getListings, claimListing, type Listing } from '@/lib/api'
+
 /* Import all food images from assets folder */
 import breadImg from '@/assets/bread.jpg'
 import vegetablesImg from '@/assets/vegetables.jpg'
@@ -12,6 +12,7 @@ import sandwichesImg from '@/assets/sandwiches.jpg'
 import fruitsImg from '@/assets/fruits.jpg'
 import pastriesImg from '@/assets/pastries.jpg'
 import preparedImg from '@/assets/prepared.jpg'
+
 
 /* Map listing IDs to their corresponding food images */
 const imageMap: Record<number, string> = {
@@ -29,15 +30,19 @@ export default function CustomerHome() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  /* Load food listings when page loads */
+/* Load food listings from database when page loads */
   useEffect(() => {
     const loadListings = async () => {
       try {
-        const data = await getListings() /* Mock API call - will be real backend later */
+        setIsLoading(true)
+        setError(null)
+        const data = await getListings()
         setListings(data)
       } catch (error) {
         console.error('Failed to load listings:', error)
+        setError('Failed to load listings. Please try again later.')
       } finally {
         setIsLoading(false)
       }
@@ -48,26 +53,68 @@ export default function CustomerHome() {
   /* Filter listings based on search text and category dropdown */
   const filteredListings = listings.filter(listing => {
     const matchesSearch = listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         listing.business.toLowerCase().includes(searchTerm.toLowerCase())
+                         listing.business.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         listing.business.first_name.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesCategory = !selectedCategory || listing.category === selectedCategory
     return matchesSearch && matchesCategory
   })
 
-  /* Handle claiming a food item - currently mocked with alert */
-  const handleClaim = (listingId: number) => {
-    console.log(`Claiming listing ${listingId}`)
-    alert(`Successfully claimed listing! (Mock action)`)
+   /* Handle claiming a food item - creates claim record in database */
+  const handleClaim = async (listingId: number) => {
+    try {
+      const customerId = 7 // TODO: Replace with actual logged-in user ID from auth context
+      
+      await claimListing(listingId, customerId)
+      alert('Successfully claimed listing!')
+      
+      // Refresh listings from database to show updated claimed status
+      const updatedListings = await getListings()
+      setListings(updatedListings)
+    } catch (error) {
+      console.error('Failed to claim listing:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to claim listing'
+      alert(errorMessage)
+    }
   }
 
   /* Extract unique categories from all listings for dropdown filter */
-  const categories = Array.from(new Set(listings.map(l => l.category)))
+  const categories = Array.from(new Set(listings.map(l => l.category).filter((c): c is string => !!c)))
 
-  /* Show loading message while fetching listings from API */
+  /* Format pickup window from database timestamps */
+  const formatPickupWindow = (start: string | null, end: string | null) => {
+    if (!start || !end) return 'Contact for details'
+    
+    const startTime = new Date(start).toLocaleTimeString('en-US', { 
+      hour: 'numeric', 
+      minute: '2-digit' 
+    })
+    const endTime = new Date(end).toLocaleTimeString('en-US', { 
+      hour: 'numeric', 
+      minute: '2-digit' 
+    })
+    return `${startTime} - ${endTime}`
+  }
+
+  /* Show loading message while fetching listings from database */
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
         <div className="container mx-auto px-4 py-8">
           <div className="text-center text-green-700 font-semibold text-lg">Loading listings...</div>
+        </div>
+      </div>
+    )
+  }
+
+  /* Show error message if database query failed */
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
+        <div className="container mx-auto px-4 py-8">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+            <p className="font-bold">Error</p>
+            <p>{error}</p>
+          </div>
         </div>
       </div>
     )
@@ -111,21 +158,23 @@ export default function CustomerHome() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredListings.map((listing) => (
             /* Each food listing card with image, details, and claim button */
-            <Card key={listing.id} className="overflow-hidden hover:scale-105 transition-transform duration-300">
+            <Card key={listing.listing_id} className="overflow-hidden hover:scale-105 transition-transform duration-300">
               {/* Food image at top of card */}
               <div className="aspect-video bg-muted overflow-hidden">
                 <img 
-                  src={imageMap[listing.id] || preparedImg} 
+                  src={imageMap[listing.listing_id] || preparedImg} 
                   alt={listing.title}
                   className="w-full h-full object-cover"
                 />
               </div>
-              {/* Card header with title and business name */}
+              {/* Card header with title and business name from database */}
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg text-foreground">{listing.title}</CardTitle>
-                <p className="text-sm text-muted-foreground font-medium">📍 {listing.business}</p>
+                <p className="text-sm text-muted-foreground font-medium">
+                  📍 {listing.business.first_name} {listing.business.last_name}
+                </p>
               </CardHeader>
-              {/* Card content with listing details (quantity, pickup time, category) */}
+              {/* Card content with listing details from database (quantity, pickup time, category) */}
               <CardContent>
                 <div className="space-y-2.5">
                   <div className="flex justify-between text-sm">
@@ -134,23 +183,32 @@ export default function CustomerHome() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Pickup:</span>
-                    <span className="font-semibold text-green-700">⏰ {listing.pickupWindow}</span>
+                    <span className="font-semibold text-green-700">
+                      ⏰ {formatPickupWindow(listing.pickup_start, listing.pickup_end)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm items-center">
                     <span className="text-muted-foreground">Category:</span>
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
-                      {listing.category}
+                      {listing.category || 'Other'}
                     </span>
                   </div>
+                  {/* Show claimed status from database */}
+                  {listing.is_claimed && (
+                    <div className="mt-2 px-3 py-1 bg-gray-100 text-gray-600 text-xs font-semibold rounded-full text-center">
+                      Already Claimed
+                    </div>
+                  )}
                 </div>
               </CardContent>
-              {/* Card footer with "Claim This Item" button */}
+              {/* Card footer with "Claim This Item" button - creates database record on click */}
               <CardFooter>
                 <Button
-                  onClick={() => handleClaim(listing.id)}
-                  className="w-full h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
+                  onClick={() => handleClaim(listing.listing_id)}
+                  disabled={listing.is_claimed}
+                  className="w-full h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  🍽️ Claim This Item
+                  {listing.is_claimed ? '✓ Claimed' : '🍽️ Claim This Item'}
                 </Button>
               </CardFooter>
             </Card>
