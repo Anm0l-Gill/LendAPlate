@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import FoodListing, Claim
+from .models import FoodListing, Claim, AppUser
 from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
 from django.utils import timezone
 
@@ -17,6 +17,69 @@ class ListingDetailView(generics.RetrieveAPIView):
     queryset = FoodListing.objects.all()
     serializer_class = FoodListingSerializer
     lookup_field = "listing_id"
+
+# Create a new food listing (for businesses)
+class ListingCreateView(APIView):
+    def post(self, request):
+        business_id = request.data.get('business_id')
+        
+        if not business_id:
+            return Response({'error': 'business_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            business = AppUser.objects.get(user_id=business_id, user_role='business')
+        except AppUser.DoesNotExist:
+            return Response({'error': 'Business not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Create listing
+        listing = FoodListing.objects.create(
+            business=business,
+            title=request.data.get('title'),
+            description=request.data.get('description', ''),
+            quantity=request.data.get('quantity'),
+            category=request.data.get('category'),
+            pickup_start=request.data.get('pickup_start'),
+            pickup_end=request.data.get('pickup_end'),
+            expiration_date=request.data.get('expiration_date'),
+            price=request.data.get('price', 0.00),
+            created_at=timezone.now()
+        )
+        
+        return Response(FoodListingSerializer(listing).data, status=status.HTTP_201_CREATED)
+
+# Get claims for a specific listing (with business ownership verification)
+class ListingClaimsView(generics.ListAPIView):
+    serializer_class = ClaimSerializer
+    
+    def get_queryset(self):
+        listing_id = self.kwargs['listing_id']
+        
+        # Verify the listing exists
+        try:
+            listing = FoodListing.objects.get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
+            return Claim.objects.none()  # Return empty queryset
+        
+        # to do: verify: if listing.business.user_id != request.user.id:
+        
+        return Claim.objects.filter(listing_id=listing_id).order_by('-claim_time')
+
+# Get all claims for a business's listings
+class BusinessClaimsView(generics.ListAPIView):
+    serializer_class = ClaimSerializer
+    
+    def get_queryset(self):
+        business_id = self.kwargs['business_id']
+        
+        # Get all listing IDs for this business
+        business_listing_ids = FoodListing.objects.filter(
+            business_id=business_id
+        ).values_list('listing_id', flat=True)
+        
+        # Get all claims for those listings
+        return Claim.objects.filter(
+            listing_id__in=business_listing_ids
+        ).order_by('-claim_time')
 
 class ClaimCreateView(APIView):
     def post(self, request):

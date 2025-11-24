@@ -1,10 +1,22 @@
 from django.urls import path
-from .views import health, ListingListView, ListingDetailView, ClaimCreateView, UserClaimsView
+from .views import (
+    health, 
+    ListingListView, 
+    ListingDetailView, 
+    ListingCreateView,
+    ListingClaimsView,
+    BusinessClaimsView,
+    ClaimCreateView, 
+    UserClaimsView
+)
 
 urlpatterns = [
     path("health/", health),
     path("listings/", ListingListView.as_view()),
+    path("listings/create/", ListingCreateView.as_view()),
     path("listings/<int:listing_id>/", ListingDetailView.as_view()),
-    path("claims/", ClaimCreateView.as_view()),                 
+    path("listings/<int:listing_id>/claims/", ListingClaimsView.as_view()),
+    path("businesses/<int:business_id>/claims/", BusinessClaimsView.as_view()),
+    path("claims/", ClaimCreateView.as_view()),
     path("users/<int:user_id>/claims/", UserClaimsView.as_view())
 ]

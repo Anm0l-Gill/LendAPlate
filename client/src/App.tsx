@@ -18,10 +18,10 @@ function App() {
         <Routes>
             <Route path="/" element={<CustomerHome />} />
             {/* <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/business" element={<BusinessHome />} />
-            <Route path="/admin" element={<AdminHome />} />
-            <Route path="/settings" element={<Settings />} />  */}
+            <Route path="/register" element={<Register />} /> */}
+            {/* <Route path="/business" element={<BusinessHome />} /> */}
+            {/* <Route path="/admin" element={<AdminHome />} />
+            <Route path="/settings" element={<Settings />} /> */}
         </Routes>
       </main>
     </div>
