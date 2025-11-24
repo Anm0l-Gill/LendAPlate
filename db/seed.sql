@@ -11,12 +11,12 @@ VALUES
 
 INSERT INTO FOOD_LISTING (business_id, title, description, price, quantity, category, expiration_date, pickup_start, pickup_end, is_claimed)
 VALUES
-    (1, 'Fresh Bread Loaves', 'Surplus from today''s batch. Safe to consume until tomorrow morning.', 0.00, 12, 'Bakery', '2024-12-15', NOW(), NOW() + INTERVAL '2 hours', FALSE),
-    (2, 'Organic Vegetables', 'Locally sourced assorted vegetables.', 0.00, 25, 'Produce', '2024-12-14', NOW(), NOW() + INTERVAL '2 hours', FALSE),
-    (3, 'Sandwiches & Wraps', 'Assorted fresh sandwiches and wraps.', 0.00, 8, 'Prepared', '2024-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE),
-    (4, 'Fruit Basket Assortment', 'Fresh seasonal fruit assortment.', 0.00, 15, 'Produce', '2024-12-16', NOW(), NOW() + INTERVAL '2 hours', FALSE),
-    (5, 'Coffee Shop Pastries', 'Variety of pastries from today''s batch.', 0.00, 20, 'Bakery', '2024-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE),
-    (6, 'Restaurant Leftovers', 'Fresh dinner leftover portions.', 0.00, 30, 'Prepared', '2024-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE);
+    (1, 'Fresh Bread Loaves', 'Surplus from today''s batch. Safe to consume until tomorrow morning.', 0.00, 12, 'Bakery', '2025-12-15', NOW(), NOW() + INTERVAL '2 hours', FALSE),
+    (1, 'Organic Vegetables', 'Locally sourced assorted vegetables.', 0.00, 25, 'Produce', '2025-12-14', NOW(), NOW() + INTERVAL '2 hours', FALSE),
+    (1, 'Sandwiches & Wraps', 'Assorted fresh sandwiches and wraps.', 0.00, 8, 'Prepared', '2025-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE),
+    (2, 'Fruit Basket Assortment', 'Fresh seasonal fruit assortment.', 0.00, 15, 'Produce', '2025-12-16', NOW(), NOW() + INTERVAL '2 hours', FALSE),
+    (3, 'Coffee Shop Pastries', 'Variety of pastries from today''s batch.', 0.00, 20, 'Bakery', '2025-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE),
+    (4, 'Restaurant Leftovers', 'Fresh dinner leftover portions.', 0.00, 30, 'Prepared', '2025-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE);
 
 INSERT INTO CLAIMS (listing_id, customer_id)
 VALUES (1, 7);

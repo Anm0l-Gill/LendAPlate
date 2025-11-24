@@ -4,7 +4,7 @@ import Nav from './components/Nav'
 // import Login from './routes/Login'
 // import Register from './routes/Register'
 import CustomerHome from './routes/CustomerHome'
-// import BusinessHome from './routes/BusinessHome'
+import BusinessHome from './routes/BusinessHome'
 // import AdminHome from './routes/AdminHome'
 // import Settings from './routes/Settings'
 
@@ -19,7 +19,7 @@ function App() {
             <Route path="/" element={<CustomerHome />} />
             {/* <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} /> */}
-            {/* <Route path="/business" element={<BusinessHome />} /> */}
+            <Route path="/business" element={<BusinessHome />} />
             {/* <Route path="/admin" element={<AdminHome />} />
             <Route path="/settings" element={<Settings />} /> */}
         </Routes>
