@@ -103,6 +103,71 @@ export async function getUserClaims(userId: number): Promise<Claim[]> {
 }
 
 /**
+ * Get all listings for a specific business
+ */
+export async function getBusinessListings(businessId: number): Promise<Listing[]> {
+  const response = await fetch(`${API_BASE_URL}/listings/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch business listings');
+  }
+  const allListings = await response.json();
+  // Filter to only show this business's listings
+  return allListings.filter((listing: Listing) => listing.business.user_id === businessId);
+}
+
+/**
+ * Create a new food listing (for businesses)
+ */
+export async function createListing(listingData: {
+  business_id: number;
+  title: string;
+  description: string;
+  quantity: number;
+  category?: string;
+  pickup_start?: string;
+  pickup_end?: string;
+  expiration_date?: string;
+  price?: number;
+}): Promise<Listing> {
+  const response = await fetch(`${API_BASE_URL}/listings/create/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(listingData),
+  });
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to create listing');
+  }
+  
+  return response.json();
+}
+
+/**
+ * Get all claims for a specific listing
+ */
+export async function getListingClaims(listingId: number): Promise<Claim[]> {
+  const response = await fetch(`${API_BASE_URL}/listings/${listingId}/claims/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch listing claims');
+  }
+  return response.json();
+}
+
+/**
+ * Get all claims for a business's listings
+ */
+export async function getBusinessClaims(businessId: number): Promise<Claim[]> {
+  const response = await fetch(`${API_BASE_URL}/businesses/${businessId}/claims/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch business claims');
+  }
+  return response.json();
+}
+
+/**
  * Health check endpoint
  */
 export async function healthCheck(): Promise<{ status: string }> {
