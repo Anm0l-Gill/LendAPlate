@@ -60,7 +60,7 @@ class ListingClaimsView(generics.ListAPIView):
         except FoodListing.DoesNotExist:
             return Claim.objects.none()  # Return empty queryset
         
-        # to do: verify: if listing.business.user_id != request.user.id:
+        # TODO: verify: if listing.business.user_id != request.user.id:
         
         return Claim.objects.filter(listing_id=listing_id).order_by('-claim_time')
 
@@ -104,3 +104,30 @@ class UserClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
     def get_queryset(self):
         return Claim.objects.filter(customer_id=self.kwargs["user_id"]).order_by("-claim_time")
+
+# Accept or deny a claim
+class ClaimUpdateView(APIView):
+
+    def patch(self, request, claim_id):
+        action = request.data.get('action')  
+        
+        if action not in ['accept', 'deny']:
+            return Response({'error': 'Action must be "accept" or "deny"'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            claim = Claim.objects.get(claim_id=claim_id)
+        except Claim.DoesNotExist:
+            return Response({'error': 'Claim not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        listing = claim.listing
+        
+        if action == 'accept':
+            # Mark listing as claimed (keep it claimed)
+            FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)
+        elif action == 'deny':
+            # Remove the claim and mark listing as available again
+            FoodListing.objects.filter(pk=listing.pk).update(is_claimed=False)
+            claim.delete()  # Delete the claim record
+            return Response({'message': 'Claim denied and removed'}, status=status.HTTP_200_OK)
+        
+        return Response(ClaimSerializer(claim).data, status=status.HTTP_200_OK)

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/Card'
 import { Input } from '@/components/Input'
 
-import { getBusinessListings, getBusinessClaims, createListing, type Listing, type Claim } from '@/lib/api'
+import { getBusinessListings, getBusinessClaims, createListing, updateClaim, type Listing, type Claim } from '@/lib/api'
 
 /* Food images for business listings */
 import breadImg from '@/assets/bread.jpg'
@@ -145,6 +145,28 @@ const [error, setError] = useState<string | null>(null)
     return `${startTime} - ${endTime}`
   }
 
+  /* Handle accepting or denying a claim */
+  const handleClaimAction = async (claimId: number, action: 'accept' | 'deny') => {
+    try {
+      await updateClaim(claimId, action)
+      
+      // Refresh both listings and claims to show updated status
+      const [listingsData, claimsData] = await Promise.all([
+        getBusinessListings(businessId),
+        getBusinessClaims(businessId)
+      ])
+      
+      setListings(listingsData)
+      setClaims(claimsData)
+      
+      alert(action === 'accept' ? 'Claim accepted!' : 'Claim denied and listing made available again')
+    } catch (error) {
+      console.error(`Failed to ${action} claim:`, error)
+      const errorMessage = error instanceof Error ? error.message : `Failed to ${action} claim`
+      alert(errorMessage)
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
@@ -265,7 +287,7 @@ const [error, setError] = useState<string | null>(null)
               {claims.map((claim) => (
                 <Card key={claim.claim_id}>
                   <CardContent className="pt-6">
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-4">
                       <div className="flex-1">
                         <h3 className="font-bold text-lg mb-2">{claim.listing.title}</h3>
                         <div className="space-y-1 text-sm">
@@ -286,10 +308,25 @@ const [error, setError] = useState<string | null>(null)
                           </p>
                         </div>
                       </div>
-                      <div className="ml-4 flex flex-col gap-2">
+                      <div className="flex flex-col gap-2 items-end">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
                           {claim.listing.quantity} items
                         </span>
+                        <div className="flex gap-2 mt-2">
+                          <Button
+                            onClick={() => handleClaimAction(claim.claim_id, 'accept')}
+                            className="h-9 px-4 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm"
+                          >
+                            ✓ Accept
+                          </Button>
+                          <Button
+                            onClick={() => handleClaimAction(claim.claim_id, 'deny')}
+                            variant="outline"
+                            className="h-9 px-4 rounded-lg border-red-300 text-red-600 hover:bg-red-50 text-sm"
+                          >
+                            ✗ Deny
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </CardContent>

@@ -168,6 +168,26 @@ export async function getBusinessClaims(businessId: number): Promise<Claim[]> {
 }
 
 /**
+ * Accept or deny a claim
+ */
+export async function updateClaim(claimId: number, action: 'accept' | 'deny'): Promise<{ message?: string } | Claim> {
+  const response = await fetch(`${API_BASE_URL}/claims/${claimId}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action }),
+  });
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to update claim');
+  }
+  
+  return response.json();
+}
+
+/**
  * Health check endpoint
  */
 export async function healthCheck(): Promise<{ status: string }> {

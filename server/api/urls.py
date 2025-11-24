@@ -7,7 +7,8 @@ from .views import (
     ListingClaimsView,
     BusinessClaimsView,
     ClaimCreateView, 
-    UserClaimsView
+    UserClaimsView,
+    ClaimUpdateView
 )
 
 urlpatterns = [
@@ -18,5 +19,6 @@ urlpatterns = [
     path("listings/<int:listing_id>/claims/", ListingClaimsView.as_view()),
     path("businesses/<int:business_id>/claims/", BusinessClaimsView.as_view()),
     path("claims/", ClaimCreateView.as_view()),
+    path("claims/<int:claim_id>/", ClaimUpdateView.as_view()),
     path("users/<int:user_id>/claims/", UserClaimsView.as_view())
 ]
