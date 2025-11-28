@@ -6,7 +6,7 @@ import Register from './routes/Register'
 import CustomerHome from './routes/CustomerHome'
 import BusinessHome from './routes/BusinessHome'
 // import AdminHome from './routes/AdminHome'
-// import Settings from './routes/Settings'
+import Settings from './routes/Settings'
 
 function App() {
   return (
@@ -21,7 +21,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/business" element={<BusinessHome />} />
             {/* <Route path="/admin" element={<AdminHome />} /> */}
-            {/* <Route path="/settings" element={<Settings />} /> */}
+            <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
     </div>

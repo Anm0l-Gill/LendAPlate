@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import AppUser, FoodListing, Claim
+from .models import AppUser, FoodListing, Claim, Report
 
 class AppUserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -41,3 +41,11 @@ class ClaimCreateSerializer(serializers.Serializer):
         attrs["listing"] = listing
         attrs["customer"] = customer
         return attrs
+
+class ReportSerializer(serializers.ModelSerializer):
+    listing = FoodListingSerializer(read_only=True)
+    reported_by = AppUserSerializer(read_only=True)
+    
+    class Meta:
+        model = Report
+        fields = ('report_id', 'listing', 'reported_by', 'reason')

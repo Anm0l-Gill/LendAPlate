@@ -3,7 +3,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import FoodListing, Claim, AppUser
-from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
+from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer, AppUserSerializer, ReportSerializer
 from django.utils import timezone
 
 def health(request):
@@ -131,3 +131,56 @@ class ClaimUpdateView(APIView):
             return Response({'message': 'Claim denied and removed'}, status=status.HTTP_200_OK)
         
         return Response(ClaimSerializer(claim).data, status=status.HTTP_200_OK)
+
+# Get admin dashboard statistics
+class AdminStatsView(APIView):
+    def get(self, request):
+        
+        # TODO: Add admin authentication check
+        
+        total_users = AppUser.objects.count()
+        total_customers = AppUser.objects.filter(user_role='customer').count()
+        total_businesses = AppUser.objects.filter(user_role='business').count()
+        total_listings = FoodListing.objects.count()
+        total_claims = Claim.objects.count()
+        total_reports = Report.objects.count()
+        claimed_listings = FoodListing.objects.filter(is_claimed=True).count()
+        
+        return Response({
+            'total_users': total_users,
+            'total_customers': total_customers,
+            'total_businesses': total_businesses,
+            'total_listings': total_listings,
+            'total_claims': total_claims,
+            'total_reports': total_reports,
+            'claimed_listings': claimed_listings,
+        })
+
+# Get all users for admin
+class AdminUsersView(generics.ListAPIView):
+    
+    # TODO: Add admin authentication check
+    
+    serializer_class = AppUserSerializer
+    queryset = AppUser.objects.all().order_by('-user_id')
+
+# Get all reports
+class AdminReportsView(APIView):
+
+    # TODO: Add admin authentication check
+    
+    def get(self, request):
+        reports = Report.objects.select_related('listing', 'reported_by').all().order_by('-report_id')
+        
+        data = []
+        for report in reports:
+            data.append({
+                'report_id': report.report_id,
+                'listing_id': report.listing.listing_id,
+                'listing_title': report.listing.title,
+                'reported_by_id': report.reported_by.user_id,
+                'reported_by_name': f"{report.reported_by.first_name} {report.reported_by.last_name}",
+                'reason': report.reason,
+            })
+        
+        return Response(data)
