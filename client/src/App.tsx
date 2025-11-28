@@ -1,18 +1,16 @@
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
-// import Nav from './components/Nav'
-import Login from './routes/Login'
-import Register from './routes/Register'
-import CustomerHome from './routes/CustomerHome'
-import BusinessHome from './routes/BusinessHome'
+import Login from './components/Login'
+import Register from './components/Register'
+import CustomerHome from './components/CustomerHome'
+import BusinessHome from './components/BusinessHome'
 // import AdminHome from './routes/AdminHome'
-import Settings from './routes/Settings'
+import Settings from './components/Settings'
 
 function App() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Header />
-      {/* <Nav /> */}
 
       <main className="pb-16 md:pb-0">
         <Routes>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/Input'
+import { Input } from '@/components/ui/input'
 
 /* Account type - user can choose between customer (browse food) or business (post food) */
 type AccountType = 'customer' | 'business'

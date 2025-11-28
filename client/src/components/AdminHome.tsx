@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/Card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getAdminOverview, getAdminUsers, getFlaggedListings, type AdminStats, type User, type Listing } from '@/lib/api'
 
 export default function AdminHome() {

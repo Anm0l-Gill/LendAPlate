@@ -44,6 +44,36 @@ export interface Claim {
   claim_time: string;
 }
 
+export interface AdminStats {
+  total_users: number;
+  total_customers: number;
+  total_businesses: number;
+  total_listings: number;
+  total_claims: number;
+  total_reports: number;
+  claimed_listings: number;
+}
+
+export interface User {
+  user_id: number;
+  user_role: string;
+  first_name: string;
+  last_name: string;
+  email_address: string;
+  username: string;
+  phone_number: string;
+}
+
+export interface Report {
+  report_id: number;
+  listing_id: number;
+  listing_title: string;
+  reported_by_id: number;
+  reported_by_name: string;
+  reason: string | null;
+}
+
+
 // API Functions
 
 /**
@@ -184,6 +214,39 @@ export async function updateClaim(claimId: number, action: 'accept' | 'deny'): P
     throw new Error(error.error || 'Failed to update claim');
   }
   
+  return response.json();
+}
+
+/**
+ * Get admin dashboard statistics
+ */
+export async function getAdminStats(): Promise<AdminStats> {
+  const response = await fetch(`${API_BASE_URL}/admin/stats/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch admin stats');
+  }
+  return response.json();
+}
+
+/**
+ * Get all users (admin only)
+ */
+export async function getAdminUsers(): Promise<User[]> {
+  const response = await fetch(`${API_BASE_URL}/admin/users/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch users');
+  }
+  return response.json();
+}
+
+/**
+ * Get all reports (admin only)
+ */
+export async function getAdminReports(): Promise<Report[]> {
+  const response = await fetch(`${API_BASE_URL}/admin/reports/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch reports');
+  }
   return response.json();
 }
 
