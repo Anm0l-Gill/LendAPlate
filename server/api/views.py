@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import FoodListing, Claim, AppUser
+from .models import FoodListing, Claim, AppUser, Report
 from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer, AppUserSerializer, ReportSerializer
 from django.utils import timezone
 

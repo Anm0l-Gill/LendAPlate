@@ -4,7 +4,7 @@ import Login from './components/Login'
 import Register from './components/Register'
 import CustomerHome from './components/CustomerHome'
 import BusinessHome from './components/BusinessHome'
-// import AdminHome from './routes/AdminHome'
+import AdminHome from './components/AdminHome'
 import Settings from './components/Settings'
 
 function App() {
@@ -18,7 +18,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/business" element={<BusinessHome />} />
-            {/* <Route path="/admin" element={<AdminHome />} /> */}
+            <Route path="/admin" element={<AdminHome />} />
             <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

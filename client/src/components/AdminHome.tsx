@@ -1,216 +1,462 @@
-/* Admin Home page - platform administration with user management, stats, and content moderation */
-
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { getAdminOverview, getAdminUsers, getFlaggedListings, type AdminStats, type User, type Listing } from '@/lib/api'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { 
+  Users, 
+  UtensilsCrossed, 
+  FileText, 
+  AlertTriangle,
+  Search,
+  Trash2,
+  CheckCircle,
+  XCircle 
+} from 'lucide-react'
+import { 
+  getAdminStats, 
+  getAdminUsers, 
+  getAdminReports,
+  getListings,
+  type AdminStats,
+  type User,
+  type Report,
+  type Listing
+} from '@/lib/api'
 
 export default function AdminHome() {
-  /* State for admin dashboard data */
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [users, setUsers] = useState<User[]>([])
-  const [flaggedListings, setFlaggedListings] = useState<Listing[]>([])
+  const [listings, setListings] = useState<Listing[]>([])
+  const [reports, setReports] = useState<Report[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  /* Load all admin data when page loads - stats, users, and flagged listings */
+  // Search/filter states
+  const [userSearch, setUserSearch] = useState('')
+  const [listingSearch, setListingSearch] = useState('')
+  const [reportSearch, setReportSearch] = useState('')
+
+  // Load all admin data from database
   useEffect(() => {
-    const loadAdminData = async () => {
+    const loadData = async () => {
       try {
-        /* Load all admin data in parallel for better performance */
-        const [statsData, usersData, flaggedData] = await Promise.all([
-          getAdminOverview(),
+        setIsLoading(true)
+        setError(null)
+        
+        // Fetch all data from backend in parallel
+        const [statsData, usersData, listingsData, reportsData] = await Promise.all([
+          getAdminStats(),
           getAdminUsers(),
-          getFlaggedListings()
+          getListings(),
+          getAdminReports()
         ])
+        
         setStats(statsData)
         setUsers(usersData)
-        setFlaggedListings(flaggedData)
+        setListings(listingsData)
+        setReports(reportsData)
+        
       } catch (error) {
         console.error('Failed to load admin data:', error)
+        setError('Failed to load dashboard data. Please try again.')
       } finally {
         setIsLoading(false)
       }
     }
-    loadAdminData()
+    
+    loadData()
   }, [])
 
-  /* Toggle user status/role - currently mocked */
-  const handleUserStatusToggle = (userId: number) => {
-    console.log(`Toggling status for user ${userId}`)
-    setUsers(prev => prev.map(user =>
-      user.id === userId
-        ? { ...user, role: user.role === 'customer' ? 'business' : 'customer' }
-        : user
-    ))
+  // Filter functions
+  const filteredUsers = users.filter(user =>
+    user.username.toLowerCase().includes(userSearch.toLowerCase()) ||
+    user.email_address.toLowerCase().includes(userSearch.toLowerCase()) ||
+    `${user.first_name} ${user.last_name}`.toLowerCase().includes(userSearch.toLowerCase())
+  )
+
+  const filteredListings = listings.filter(listing =>
+    listing.title.toLowerCase().includes(listingSearch.toLowerCase()) ||
+    listing.business.username.toLowerCase().includes(listingSearch.toLowerCase())
+  )
+
+  const filteredReports = reports.filter(report =>
+    report.listing_title.toLowerCase().includes(reportSearch.toLowerCase()) ||
+    report.reported_by_name.toLowerCase().includes(reportSearch.toLowerCase())
+  )
+
+  // Action handlers (TODO: Implement backend calls)
+  const handleDeleteUser = (userId: number) => {
+    if (confirm('Are you sure you want to delete this user?')) {
+      console.log('Delete user:', userId)
+      // TODO: Call API to delete user
+    }
   }
 
-  /* Approve or reject flagged listings - currently mocked */
-  const handleListingAction = (listingId: number, action: 'approve' | 'reject') => {
-    console.log(`${action} listing ${listingId}`)
-    /* Remove from flagged list (both approve and reject do same thing for now) */
-    if (action === 'approve') {
-      setFlaggedListings(prev => prev.filter(listing => listing.id !== listingId))
-    } else {
-      setFlaggedListings(prev => prev.filter(listing => listing.id !== listingId))
+  const handleDeleteListing = (listingId: number) => {
+    if (confirm('Are you sure you want to delete this listing?')) {
+      console.log('Delete listing:', listingId)
+      // TODO: Call API to delete listing
     }
+  }
+
+  const handleResolveReport = (reportId: number, action: 'remove_listing' | 'dismiss') => {
+    console.log('Resolve report:', reportId, action)
+    // TODO: Call API to resolve report
   }
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center text-green-700 font-semibold text-lg">Loading admin dashboard...</div>
+          <div className="text-center text-green-700 font-semibold text-lg">
+            Loading admin dashboard...
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
+        <div className="container mx-auto px-4 py-8">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+            <p className="font-bold">Error</p>
+            <p>{error}</p>
+          </div>
         </div>
       </div>
     )
   }
 
   return (
-    /* Admin dashboard with gradient background */
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-20 md:pb-8">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-8">
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold mb-8 bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
-          Admin Dashboard
-        </h1>
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
+            Admin Dashboard
+          </h1>
+          <p className="text-muted-foreground">Platform management and content moderation</p>
+        </div>
 
-        {/* Platform statistics KPI cards - colorful gradient cards */}
+        {/* Statistics Cards */}
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {/* Green card for total users */}
-            <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
-              <CardContent className="pt-6">
-                <div className="text-3xl font-bold">{stats.totalUsers}</div>
-                <p className="text-sm text-green-50 mt-1">Total Users</p>
-              </CardContent>
-            </Card>
-            {/* Blue card for business accounts */}
             <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
               <CardContent className="pt-6">
-                <div className="text-3xl font-bold">{stats.businessAccounts}</div>
-                <p className="text-sm text-blue-50 mt-1">Business Accounts</p>
+                <Users className="h-8 w-8 mb-2 opacity-80" />
+                <div className="text-3xl font-bold">{stats.total_users}</div>
+                <p className="text-sm text-blue-50 mt-1">Total Users</p>
               </CardContent>
             </Card>
-            {/* Amber card for total meals */}
+
+            <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
+              <CardContent className="pt-6">
+                <UtensilsCrossed className="h-8 w-8 mb-2 opacity-80" />
+                <div className="text-3xl font-bold">{stats.total_listings}</div>
+                <p className="text-sm text-green-50 mt-1">Food Listings</p>
+              </CardContent>
+            </Card>
+
             <Card className="bg-gradient-to-br from-amber-500 to-amber-600 text-white border-0">
               <CardContent className="pt-6">
-                <div className="text-3xl font-bold">{stats.totalMeals}</div>
-                <p className="text-sm text-amber-50 mt-1">Total Meals</p>
+                <FileText className="h-8 w-8 mb-2 opacity-80" />
+                <div className="text-3xl font-bold">{stats.total_claims}</div>
+                <p className="text-sm text-amber-50 mt-1">Total Claims</p>
               </CardContent>
             </Card>
-            {/* Purple card for pending items */}
-            <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0">
+
+            <Card className="bg-gradient-to-br from-red-500 to-red-600 text-white border-0">
               <CardContent className="pt-6">
-                <div className="text-3xl font-bold">{stats.pendingItems}</div>
-                <p className="text-sm text-purple-50 mt-1">Pending Items</p>
+                <AlertTriangle className="h-8 w-8 mb-2 opacity-80" />
+                <div className="text-3xl font-bold">{stats.total_reports}</div>
+                <p className="text-sm text-red-50 mt-1">Reports</p>
               </CardContent>
             </Card>
           </div>
         )}
 
-        {/* User management section with table of all users */}
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold mb-4 text-foreground">User Accounts</h2>
-          <Card>
-            <CardContent className="pt-0 overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b-2 border-border">
-                    <th className="text-left p-4 font-semibold text-foreground">Name</th>
-                    <th className="text-left p-4 font-semibold text-foreground">Email</th>
-                    <th className="text-left p-4 font-semibold text-foreground">Role</th>
-                    <th className="text-left p-4 font-semibold text-foreground">Status</th>
-                    <th className="text-left p-4 font-semibold text-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user.id} className="border-b border-border hover:bg-green-50/50 transition-colors">
-                      <td className="p-4 font-medium">{user.username}</td>
-                      <td className="p-4 text-muted-foreground">{user.email}</td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold border ${
-                          user.role === 'admin' ? 'bg-red-100 text-red-700 border-red-200' :
-                          user.role === 'business' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                          'bg-green-100 text-green-700 border-green-200'
-                        }`}>
-                          {user.role}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
-                          Active
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleUserStatusToggle(user.id)}
-                          className="rounded-lg"
-                        >
-                          Toggle Status
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-        </div>
+        {/* Tabbed Content */}
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-6">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="listings">Listings</TabsTrigger>
+            <TabsTrigger value="reports">Reports</TabsTrigger>
+          </TabsList>
 
-        <div>
-          <h2 className="text-3xl font-bold mb-4 text-foreground">Flagged Listings</h2>
-          <Card>
-            <CardContent className="pt-0">
-              {flaggedListings.length > 0 ? (
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* User Breakdown */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>User Distribution</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Customers</span>
+                      <span className="font-semibold">{stats?.total_customers}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Businesses</span>
+                      <span className="font-semibold">{stats?.total_businesses}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Listing Stats */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Listing Statistics</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Claimed</span>
+                      <span className="font-semibold">{stats?.claimed_listings}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Available</span>
+                      <span className="font-semibold">
+                        {stats ? stats.total_listings - stats.claimed_listings : 0}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Recent Activity Placeholder */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground text-center py-8">
+                  Activity feed coming soon...
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Users Tab */}
+          <TabsContent value="users">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Users ({users.length})</CardTitle>
+                <div className="mt-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by name, username, or email..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
                       <tr className="border-b-2 border-border">
-                        <th className="text-left p-4 font-semibold text-foreground">Title</th>
-                        <th className="text-left p-4 font-semibold text-foreground">Business</th>
-                        <th className="text-left p-4 font-semibold text-foreground">Category</th>
-                        <th className="text-left p-4 font-semibold text-foreground">Actions</th>
+                        <th className="text-left p-3 font-semibold">User</th>
+                        <th className="text-left p-3 font-semibold">Email</th>
+                        <th className="text-left p-3 font-semibold">Phone</th>
+                        <th className="text-left p-3 font-semibold">Role</th>
+                        <th className="text-center p-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {flaggedListings.map((listing) => (
-                        <tr key={listing.id} className="border-b border-border hover:bg-green-50/50 transition-colors">
-                          <td className="p-4 font-medium">{listing.title}</td>
-                          <td className="p-4 text-muted-foreground">{listing.business}</td>
-                          <td className="p-4 text-muted-foreground">{listing.category}</td>
-                          <td className="p-4 space-x-2">
+                      {filteredUsers.map((user) => (
+                        <tr key={user.user_id} className="border-b border-border hover:bg-green-50/50">
+                          <td className="p-3">
+                            <div>
+                              <p className="font-medium">{user.first_name} {user.last_name}</p>
+                              <p className="text-sm text-muted-foreground">@{user.username}</p>
+                            </div>
+                          </td>
+                          <td className="p-3 text-sm">{user.email_address}</td>
+                          <td className="p-3 text-sm">{user.phone_number}</td>
+                          <td className="p-3">
+                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                              user.user_role === 'admin' ? 'bg-red-100 text-red-700 border border-red-200' :
+                              user.user_role === 'business' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                              'bg-green-100 text-green-700 border border-green-200'
+                            }`}>
+                              {user.user_role}
+                            </span>
+                          </td>
+                          <td className="p-3 text-center">
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
-                              onClick={() => handleListingAction(listing.id, 'approve')}
-                              className="rounded-lg bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
+                              onClick={() => handleDeleteUser(user.user_id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
-                              Approve
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleListingAction(listing.id, 'reject')}
-                              className="rounded-lg"
-                            >
-                              Reject
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                  {filteredUsers.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No users found
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground text-lg">No flagged listings to moderate.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Listings Tab */}
+          <TabsContent value="listings">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Food Listings ({listings.length})</CardTitle>
+                <div className="mt-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by title or business..."
+                      value={listingSearch}
+                      onChange={(e) => setListingSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b-2 border-border">
+                        <th className="text-left p-3 font-semibold">Title</th>
+                        <th className="text-left p-3 font-semibold">Business</th>
+                        <th className="text-left p-3 font-semibold">Category</th>
+                        <th className="text-left p-3 font-semibold">Quantity</th>
+                        <th className="text-left p-3 font-semibold">Status</th>
+                        <th className="text-center p-3 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredListings.map((listing) => (
+                        <tr key={listing.listing_id} className="border-b border-border hover:bg-green-50/50">
+                          <td className="p-3 font-medium">{listing.title}</td>
+                          <td className="p-3 text-sm">{listing.business.username}</td>
+                          <td className="p-3 text-sm">{listing.category || 'N/A'}</td>
+                          <td className="p-3 text-sm">{listing.quantity} items</td>
+                          <td className="p-3">
+                            {listing.is_claimed ? (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
+                                Claimed
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                Available
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-center">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteListing(listing.listing_id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {filteredListings.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No listings found
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Reports Tab */}
+          <TabsContent value="reports">
+            <Card>
+              <CardHeader>
+                <CardTitle>Content Reports ({reports.length})</CardTitle>
+                <div className="mt-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search reports..."
+                      value={reportSearch}
+                      onChange={(e) => setReportSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b-2 border-border">
+                        <th className="text-left p-3 font-semibold">Listing</th>
+                        <th className="text-left p-3 font-semibold">Reported By</th>
+                        <th className="text-left p-3 font-semibold">Reason</th>
+                        <th className="text-center p-3 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredReports.map((report) => (
+                        <tr key={report.report_id} className="border-b border-border hover:bg-green-50/50">
+                          <td className="p-3 font-medium">{report.listing_title}</td>
+                          <td className="p-3 text-sm">{report.reported_by_name}</td>
+                          <td className="p-3 text-sm">{report.reason || 'No reason provided'}</td>
+                          <td className="p-3">
+                            <div className="flex justify-center gap-2">
+                              <Button
+                                size="sm"
+                                onClick={() => handleResolveReport(report.report_id, 'remove_listing')}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                <XCircle className="h-4 w-4 mr-1" />
+                                Remove Listing
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleResolveReport(report.report_id, 'dismiss')}
+                              >
+                                <CheckCircle className="h-4 w-4 mr-1" />
+                                Dismiss
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {filteredReports.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No reports to review
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )
