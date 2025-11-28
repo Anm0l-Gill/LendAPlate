@@ -13,7 +13,6 @@ type Claim = {
   status: 'upcoming' | 'completed' | 'cancelled'
 }
 
-
 export default function Settings() {
   /* State for all user settings - currently mocked */
   const [settings, setSettings] = useState({
