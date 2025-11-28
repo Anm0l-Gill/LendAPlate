@@ -1,35 +1,99 @@
 from django.http import JsonResponse
-from rest_framework import generics, status
+from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import FoodListing, Claim, AppUser, Report
 from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer, AppUserSerializer, ReportSerializer
 from django.utils import timezone
+from rest_framework_simplejwt.tokens import RefreshToken
+from .serializers import RegisterSerializer, AppUserSerializer, FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
+from django.contrib.auth import authenticate
 
 def health(request):
     return JsonResponse({"status": "ok"})
 
+class RegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        s = RegisterSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        # creates User 
+        user = s.save()  
+        refresh = RefreshToken.for_user(user)
+        # return a profile the frontend can store
+        try:
+            profile = AppUser.objects.get(user_id=user.id)
+            profile_data = AppUserSerializer(profile).data
+        except AppUser.DoesNotExist:
+            profile_data = None
+
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": profile_data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+class LoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        username = request.data.get("username")
+        password = request.data.get("password")
+        user = authenticate(request, username=username, password=password)
+        if not user:
+            return Response({"error": "Invalid credentials"}, status=401)
+
+        refresh = RefreshToken.for_user(user)
+        try:
+            profile = AppUser.objects.get(user_id=user.id)
+            profile_data = AppUserSerializer(profile).data
+        except AppUser.DoesNotExist:
+            profile_data = None
+
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": profile_data,
+            }
+        )
+        
+class MeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        try:
+            profile = AppUser.objects.get(user_id=request.user.id)
+        except AppUser.DoesNotExist:
+            return Response({"error": "Profile not found"}, status=404)
+        return Response(AppUserSerializer(profile).data)
+        
 class ListingListView(generics.ListAPIView):
     queryset = FoodListing.objects.order_by("-created_at")
     serializer_class = FoodListingSerializer
+    permission_classes = [permissions.AllowAny]
 
 class ListingDetailView(generics.RetrieveAPIView):
     queryset = FoodListing.objects.all()
     serializer_class = FoodListingSerializer
     lookup_field = "listing_id"
+    permission_classes = [permissions.AllowAny]
 
 # Create a new food listing (for businesses)
 class ListingCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def post(self, request):
-        business_id = request.data.get('business_id')
-        
-        if not business_id:
-            return Response({'error': 'business_id is required'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
-            business = AppUser.objects.get(user_id=business_id, user_role='business')
+            business = AppUser.objects.get(user_id=request.user.id)
         except AppUser.DoesNotExist:
-            return Response({'error': 'Business not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        if business.user_role != "business":
+            return Response({"error": "Only business accounts can create listings"}, status=403)
         
         # Create listing
         listing = FoodListing.objects.create(
@@ -45,20 +109,19 @@ class ListingCreateView(APIView):
             created_at=timezone.now()
         )
         
-        return Response(FoodListingSerializer(listing).data, status=status.HTTP_201_CREATED)
+        return Response(FoodListingSerializer(listing).data, status=201)
 
 # Get claims for a specific listing (with business ownership verification)
 class ListingClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
+    permission_classes = [permissions.AllowAny]
     
     def get_queryset(self):
         listing_id = self.kwargs['listing_id']
         
         # Verify the listing exists
-        try:
-            listing = FoodListing.objects.get(listing_id=listing_id)
-        except FoodListing.DoesNotExist:
-            return Claim.objects.none()  # Return empty queryset
+        if not FoodListing.objects.filter(listing_id=listing_id).exists():
+            return Claim.objects.none()
         
         # TODO: verify: if listing.business.user_id != request.user.id:
         
@@ -67,7 +130,7 @@ class ListingClaimsView(generics.ListAPIView):
 # Get all claims for a business's listings
 class BusinessClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
-    
+    permission_classes = [permissions.AllowAny]
     def get_queryset(self):
         business_id = self.kwargs['business_id']
         
@@ -82,8 +145,9 @@ class BusinessClaimsView(generics.ListAPIView):
         ).order_by('-claim_time')
 
 class ClaimCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def post(self, request):
-        s = ClaimCreateSerializer(data=request.data)
+        s = ClaimCreateSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)
         listing = s.validated_data["listing"]
         customer = s.validated_data["customer"]
@@ -98,16 +162,20 @@ class ClaimCreateView(APIView):
         # mark listing claimed (simple demo)
         FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)
 
-        return Response(ClaimSerializer(claim).data, status=status.HTTP_201_CREATED)
+        return Response(ClaimSerializer(claim).data, status=201)
 
 class UserClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
+    permission_classes = [permissions.IsAuthenticated]
     def get_queryset(self):
-        return Claim.objects.filter(customer_id=self.kwargs["user_id"]).order_by("-claim_time")
+        user_id = self.kwargs["user_id"]
+        if int(user_id) != self.request.user.id:
+            return Claim.objects.none()
+        return Claim.objects.filter(customer_id=user_id).order_by("-claim_time")
 
 # Accept or deny a claim
 class ClaimUpdateView(APIView):
-
+    permission_classes = [permissions.IsAuthenticated]
     def patch(self, request, claim_id):
         action = request.data.get('action')  
         
@@ -124,6 +192,7 @@ class ClaimUpdateView(APIView):
         if action == 'accept':
             # Mark listing as claimed (keep it claimed)
             FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)
+            return Response(ClaimSerializer(claim).data)
         elif action == 'deny':
             # Remove the claim and mark listing as available again
             FoodListing.objects.filter(pk=listing.pk).update(is_claimed=False)

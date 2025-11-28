@@ -1,6 +1,32 @@
-// src/lib/api.ts
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+// Token
+const tokenStore = {
+  get access() { return localStorage.getItem('access'); },
+  set access(v: string | null) { v ? localStorage.setItem('access', v) : localStorage.removeItem('access'); },
+  get refresh() { return localStorage.getItem('refresh'); },
+  set refresh(v: string | null) { v ? localStorage.setItem('refresh', v) : localStorage.removeItem('refresh'); },
+};
+export function isLoggedIn() { return !!tokenStore.access; }
+export function logout() { tokenStore.access = null; tokenStore.refresh = null; }
 
+function withAuth(headers: Record<string, string> = {}) {
+  const t = tokenStore.access;
+  return t ? { ...headers, Authorization: `Bearer ${t}` } : headers;
+}
+
+async function authFetch(input: string, init: RequestInit = {}) {
+  // merge headers 
+  const mergedHeaders: Record<string, string> = {
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  init.headers = withAuth(mergedHeaders);
+  const res = await fetch(input, init);
+  if (res.status === 401) {
+    // error
+    throw new Error('Unauthorized. Please log in again.');
+  }
+  return res;
+}
 // Type definitions matching Django serializers
 export interface Business {
   user_id: number;
@@ -75,6 +101,56 @@ export interface Report {
 
 
 // API Functions
+export async function register(data: {
+  username: string;
+  email: string;
+  password: string;
+  role: 'customer' | 'business';
+  first_name?: string;
+  last_name?: string;
+  phone_number?: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/auth/register/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: data.username,
+      email: data.email,          
+      password: data.password,
+      user_role: data.role,               
+      first_name: data.first_name,
+      last_name: data.last_name,
+      phone_number: data.phone_number,}
+    ),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {console.error('Register error response:', body);
+    const message =(body && (body.detail || JSON.stringify(body))) ||'Register failed';
+    throw new Error(message);
+  }
+
+  const payload = body || {};
+  tokenStore.access = payload.access ?? null;
+  tokenStore.refresh = payload.refresh ?? null;
+  return payload;
+}
+export async function login(username: string, password: string) {
+  const res = await fetch(`${API_BASE_URL}/auth/login/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) throw new Error((await res.json()).detail || 'Login failed');
+  const payload = await res.json();
+  tokenStore.access = payload.access ?? null;
+  tokenStore.refresh = payload.refresh ?? null;
+  return payload;
+}
+export async function getMe(): Promise<Business | Customer> {
+  const res = await authFetch(`${API_BASE_URL}/auth/me/`);
+  if (!res.ok) throw new Error('Failed to load profile');
+  return res.json();
+}
 
 /**
  * Get all food listings
@@ -159,7 +235,7 @@ export async function createListing(listingData: {
   expiration_date?: string;
   price?: number;
 }): Promise<Listing> {
-  const response = await fetch(`${API_BASE_URL}/listings/create/`, {
+  const response = await authFetch(`${API_BASE_URL}/listings/create/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -179,7 +255,7 @@ export async function createListing(listingData: {
  * Get all claims for a specific listing
  */
 export async function getListingClaims(listingId: number): Promise<Claim[]> {
-  const response = await fetch(`${API_BASE_URL}/listings/${listingId}/claims/`);
+  const response = await authFetch(`${API_BASE_URL}/listings/${listingId}/claims/`);
   if (!response.ok) {
     throw new Error('Failed to fetch listing claims');
   }
@@ -190,7 +266,7 @@ export async function getListingClaims(listingId: number): Promise<Claim[]> {
  * Get all claims for a business's listings
  */
 export async function getBusinessClaims(businessId: number): Promise<Claim[]> {
-  const response = await fetch(`${API_BASE_URL}/businesses/${businessId}/claims/`);
+  const response = await authFetch(`${API_BASE_URL}/businesses/${businessId}/claims/`);
   if (!response.ok) {
     throw new Error('Failed to fetch business claims');
   }

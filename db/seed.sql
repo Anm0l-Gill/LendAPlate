@@ -20,3 +20,10 @@ VALUES
 
 INSERT INTO REPORTS (listing_id, reported_by, reason)
 VALUES (1, 7, 'User reported food as stale on pickup.');
+
+SELECT setval(
+  pg_get_serial_sequence('app_user', 'user_id'),
+  COALESCE(MAX(user_id), 1),
+  true
+)
+FROM app_user;
