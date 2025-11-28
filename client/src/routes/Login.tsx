@@ -4,25 +4,34 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/Input'
+import { login, getMe } from '@/lib/api'
 
 export default function Login() {
   const navigate = useNavigate()
   /* Form state - stores email and password inputs */
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
-  /* Handle form submission - currently mocked, will call real API later */
+  //Handle form submission 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setErr(null);
 
-    /* Mock login - in real app, would call backend API */
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate('/') /* Redirect to home page after login */
-    }, 500)
-  }
+    try {
+      await login(username, password);
+      const me = await getMe();
+      if (me.user_role === 'business') navigate('/business');
+      else navigate('/');
+    } catch (e: any) {
+      setErr(e?.message || 'Login failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
 
   return (
     /* Full-screen centered login form with soft green-to-cream gradient background */
@@ -46,16 +55,16 @@ export default function Login() {
           {/* Login form with email and password fields */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="block text-sm font-semibold mb-2 text-foreground">
-                Email
+              <label htmlFor="username" className="block text-sm font-semibold mb-2 text-foreground">
+                Username
               </label>
               <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
-                placeholder="Enter your email"
+                placeholder="Enter your username"
                 className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
               />
             </div>
