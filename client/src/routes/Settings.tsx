@@ -1,9 +1,18 @@
 /* Settings page - user profile and preference management */
 
-import { useState } from 'react'
+import { useState, FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/Card'
 import { Input } from '@/components/Input'
+
+type Claim = {
+  id: number
+  title: string
+  businessName: string
+  claimedAt: string
+  status: 'upcoming' | 'completed' | 'cancelled'
+}
+
 
 export default function Settings() {
   /* State for all user settings - currently mocked */
