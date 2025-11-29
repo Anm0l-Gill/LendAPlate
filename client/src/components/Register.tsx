@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/Input'
-
+import { Input } from '@/components/ui/input'
+import { register as apiRegister, getMe } from '@/lib/api';
 /* Account type - user can choose between customer (browse food) or business (post food) */
 type AccountType = 'customer' | 'business'
 
@@ -16,18 +16,36 @@ export default function Register() {
   const [password, setPassword] = useState('')
   const [accountType, setAccountType] = useState<AccountType>('customer')
   const [isLoading, setIsLoading] = useState(false)
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [err, setErr] = useState<string | null>(null);
 
-  /* Handle registration - currently mocked, will call real API later */
+
+  /* Handle registration */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-
-    /* Mock registration - redirect to appropriate page based on account type */
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate(accountType === 'business' ? '/business' : '/')
-    }, 500)
-  }
+    setErr(null);
+     try {
+      await apiRegister({
+        username,
+        email,
+        password,
+        role: accountType,
+        first_name: firstName,
+        last_name: lastName,
+        phone_number: phone,
+      });
+      const me = await getMe();
+      if (me.user_role === 'business') navigate('/business');
+      else navigate('/');
+    } catch (e: any) {
+      setErr(e?.message || 'Registration failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     /* Full-screen registration page with gradient background matching login page */
@@ -48,6 +66,39 @@ export default function Register() {
 
           {/* Registration form with username, email, password, and account type */}
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/* First name */}
+            <div>
+              <label htmlFor="first-name" className="block text-sm font-semibold mb-2 text-foreground">
+                First name
+              </label>
+              <Input
+                id="first-name"
+                type="text"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+                placeholder="Enter your first name"
+                className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
+              />
+            </div>
+
+            {/* Last name */}
+            <div>
+              <label htmlFor="last-name" className="block text-sm font-semibold mb-2 text-foreground">
+                Last name
+              </label>
+              <Input
+                id="last-name"
+                type="text"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+                placeholder="Enter your last name"
+                className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
+              />
+            </div>
+
+            {/* Username */}
             <div>
               <label htmlFor="username" className="block text-sm font-semibold mb-2 text-foreground">
                 Username
@@ -63,6 +114,7 @@ export default function Register() {
               />
             </div>
 
+            {/* Email */}
             <div>
               <label htmlFor="email" className="block text-sm font-semibold mb-2 text-foreground">
                 Email
@@ -78,6 +130,23 @@ export default function Register() {
               />
             </div>
 
+            {/* Phone */}
+            <div>
+              <label htmlFor="phone" className="block text-sm font-semibold mb-2 text-foreground">
+                Phone number
+              </label>
+              <Input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                placeholder="Enter your phone number"
+                className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
+              />
+            </div>
+
+            {/* Password */}
             <div>
               <label htmlFor="password" className="block text-sm font-semibold mb-2 text-foreground">
                 Password
@@ -93,13 +162,12 @@ export default function Register() {
               />
             </div>
 
-            {/* Account type selection - radio buttons in styled cards */}
+            {/* Account type */}
             <div>
               <label className="block text-sm font-semibold mb-3 text-foreground">
                 Account Type
               </label>
               <div className="space-y-3">
-                {/* Customer option - highlighted with green when selected */}
                 <label className="flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all hover:bg-green-50 has-[:checked]:bg-green-50 has-[:checked]:border-green-500">
                   <input
                     type="radio"
@@ -114,7 +182,7 @@ export default function Register() {
                     <span className="text-sm text-muted-foreground">Browse and claim surplus food</span>
                   </div>
                 </label>
-                {/* Business option - same styling as customer */}
+
                 <label className="flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all hover:bg-green-50 has-[:checked]:bg-green-50 has-[:checked]:border-green-500">
                   <input
                     type="radio"
@@ -132,7 +200,14 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Submit button with loading state */}
+            {/* Error message */}
+            {err && (
+              <p className="text-sm text-red-600">
+                {err}
+              </p>
+            )}
+
+            {/* Submit */}
             <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
               {isLoading ? 'Creating account...' : 'Create Account'}
             </Button>

@@ -58,7 +58,15 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        # endpoints choose stricter when needed
+        "rest_framework.permissions.AllowAny",  
+    ),
+}
 ROOT_URLCONF = 'config.urls'
 
 if DEBUG:

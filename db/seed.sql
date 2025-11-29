@@ -18,8 +18,12 @@ VALUES
     (3, 'Coffee Shop Pastries', 'Variety of pastries from today''s batch.', 0.00, 20, 'Bakery', '2025-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE),
     (4, 'Restaurant Leftovers', 'Fresh dinner leftover portions.', 0.00, 30, 'Prepared', '2025-12-13', NOW(), NOW() + INTERVAL '2 hours', FALSE);
 
-INSERT INTO CLAIMS (listing_id, customer_id)
-VALUES (1, 7);
-
 INSERT INTO REPORTS (listing_id, reported_by, reason)
 VALUES (1, 7, 'User reported food as stale on pickup.');
+
+SELECT setval(
+  pg_get_serial_sequence('app_user', 'user_id'),
+  COALESCE(MAX(user_id), 1),
+  true
+)
+FROM app_user;

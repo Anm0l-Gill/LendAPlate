@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/Card'
-import { Input } from '@/components/Input'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 
 import { getBusinessListings, getBusinessClaims, createListing, updateClaim, type Listing, type Claim } from '@/lib/api'
 
@@ -149,16 +149,11 @@ const [error, setError] = useState<string | null>(null)
   const handleClaimAction = async (claimId: number, action: 'accept' | 'deny') => {
     try {
       await updateClaim(claimId, action)
-      
-      // Refresh both listings and claims to show updated status
-      const [listingsData, claimsData] = await Promise.all([
-        getBusinessListings(businessId),
-        getBusinessClaims(businessId)
-      ])
-      
-      setListings(listingsData)
-      setClaims(claimsData)
-      
+      //remove this claim card from UI
+      setClaims(prev => prev.filter(c => c.claim_id !== claimId));
+      //Refresh listings
+      getBusinessListings(businessId).then(setListings).catch(() => {});
+    
       alert(action === 'accept' ? 'Claim accepted!' : 'Claim denied and listing made available again')
     } catch (error) {
       console.error(`Failed to ${action} claim:`, error)

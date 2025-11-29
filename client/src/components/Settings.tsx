@@ -2,8 +2,8 @@
 
 import { useState, FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/Card'
-import { Input } from '@/components/Input'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 
 type Claim = {
   id: number
