@@ -26,7 +26,7 @@ class RegisterSerializer(serializers.Serializer):
             last_name=validated["last_name"],
             email_address=validated["email"],
             username=validated["username"],
-            phone_number="N/A",
+            phone_number=f"virtual-{validated['username']}",
             # not used; auth is handled by Django User
             password="***",   
         )
