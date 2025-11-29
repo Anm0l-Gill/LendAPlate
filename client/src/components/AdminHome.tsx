@@ -18,6 +18,9 @@ import {
   getAdminUsers, 
   getAdminReports,
   getListings,
+  deleteUser,
+  deleteListing,
+  resolveReport,
   type AdminStats,
   type User,
   type Report,
@@ -85,24 +88,51 @@ export default function AdminHome() {
     report.reported_by_name.toLowerCase().includes(reportSearch.toLowerCase())
   )
 
-  // Action handlers (TODO: Implement backend calls)
-  const handleDeleteUser = (userId: number) => {
-    if (confirm('Are you sure you want to delete this user?')) {
-      console.log('Delete user:', userId)
-      // TODO: Call API to delete user
+  // Action handlers (backend calls)
+  const handleDeleteUser = async (userId: number) => {
+    if (!confirm('Are you sure you want to delete this user?')) return
+    try {
+      // call backend
+      await deleteUser(userId)    
+      // update UI        
+      setUsers(prev => prev.filter(u => u.user_id !== userId)) 
+    } catch (err) {
+      console.error('Failed to delete user:', err)
+      alert('Failed to delete user. Please try again.')
     }
   }
 
-  const handleDeleteListing = (listingId: number) => {
-    if (confirm('Are you sure you want to delete this listing?')) {
-      console.log('Delete listing:', listingId)
-      // TODO: Call API to delete listing
+
+  const handleDeleteListing = async (listingId: number) => {
+    if (!confirm('Are you sure you want to delete this listing?')) return
+    try {
+      // call backend
+      await deleteListing(listingId)  
+      // update UI    
+      setListings(prev => prev.filter(l => l.listing_id !== listingId)) 
+    } catch (err) {
+      console.error('Failed to delete listing:', err)
+      alert('Failed to delete listing. Please try again.')
     }
   }
 
-  const handleResolveReport = (reportId: number, action: 'remove_listing' | 'dismiss') => {
+  const handleResolveReport = async (reportId: number, action: 'remove_listing' | 'dismiss') => {
     console.log('Resolve report:', reportId, action)
-    // TODO: Call API to resolve report
+    try {
+      await resolveReport(reportId, action)
+      // Remove report from local state
+      setReports(prev => prev.filter(r => r.report_id !== reportId))
+      //remove it from listings state
+      if (action === 'remove_listing') {
+        const target = reports.find(r => r.report_id === reportId)
+        if (target && 'listing_id' in target) {
+          setListings(prev => prev.filter(l => l.listing_id !== (target as any).listing_id))
+        }
+      }
+    } catch (err) {
+      console.error('Failed to resolve report:', err)
+      alert('Failed to resolve report. Please try again.')
+    }
   }
 
   if (isLoading) {

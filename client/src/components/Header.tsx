@@ -1,8 +1,9 @@
 /* Modern Header component - logo, navigation, and auth buttons */
 
-import { useState } from 'react'
+import { useState, useEffect  } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { isLoggedIn, logout as apiLogout } from '@/lib/api'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,19 +17,55 @@ import { User, LogOut, Settings, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function Header() {
+  console.log('[Header] render start')  
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  // TODO: Replace with actual auth context
-  const isLoggedIn = false // Change to true to see logged-in state
-  const userRole = 'business' // 'customer', 'business', or 'admin'
-  const userName = 'John Doe'
-
+  const [loggedIn, setLoggedIn] = useState<boolean>(isLoggedIn())
+  const [userRole, setUserRole] = useState<string>(
+    localStorage.getItem('user_role') || 'guest'
+  )
+  const [userName, setUserName] = useState<string>(
+    localStorage.getItem('user_name') || 'Guest'
+  )
+  useEffect(() => {
+    const syncAuthState = () => {
+      const logged = isLoggedIn()
+      setLoggedIn(logged)
+      setUserRole(
+        logged ? localStorage.getItem('user_role') || 'guest' : 'guest'
+      )
+      setUserName(
+        logged ? localStorage.getItem('user_name') || 'Guest' : 'Guest'
+      )
+    }
+    syncAuthState()
+    window.addEventListener('authChanged', syncAuthState)
+    return () => {
+    window.removeEventListener('authChanged', syncAuthState)
+  }
+}, [])
+  /* Returns a colored badge based on user's role (Admin=red, Business=blue, Customer=green) */
+  const getRoleBadge = () => {
+    if (!loggedIn || userRole === 'guest') return null
+    switch (userRole) {
+      case 'admin':
+        return <span className="px-3 py-1.5 text-xs font-semibold bg-red-100/80 text-red-700 rounded-full border border-red-200">Admin</span>
+      case 'business':
+        return <span className="px-3 py-1.5 text-xs font-semibold bg-blue-100/80 text-blue-700 rounded-full border border-blue-200">Business</span>
+      default:
+        return <span className="px-3 py-1.5 text-xs font-semibold bg-green-100/80 text-green-700 rounded-full border border-green-200">Customer</span>
+    }
+  }
+  
+  
+  
   /* Get user initials for avatar */
   const getInitials = (name: string) => {
     return name
       .split(' ')
+      .filter(Boolean)
       .map(n => n[0])
       .join('')
       .toUpperCase()
@@ -37,9 +74,9 @@ export default function Header() {
 
   /* Handle logout */
   const handleLogout = () => {
-    // TODO: Implement actual logout logic
-    console.log('Logging out...')
-    navigate('/')
+    // Logout logic
+    apiLogout()
+    navigate('/login')
   }
 
   /* Navigation items based on user role */
@@ -51,6 +88,9 @@ export default function Header() {
     // Only show Business tab for business accounts
     if (userRole === 'business') {
       items.push({ path: '/business', label: 'Business', showFor: ['business'] })
+    }
+    if (userRole === 'admin') {
+      items.push({ path: '/admin', label: 'Admin', showFor: ['admin'] })
     }
 
     return items
@@ -72,6 +112,16 @@ export default function Header() {
             </span>
           </Link>
 
+          {/* Right side: role badge and dev admin button */}
+          <div className="flex items-center space-x-4">
+            {/* "Hello user" only when logged in */}
+            {loggedIn && userName !== 'Guest' && (
+              <p className="text-sm md:text-base text-gray-700 font-medium">
+                Hello <span className="font-semibold">{userName}</span>
+              </p>
+            )}
+            {loggedIn && getRoleBadge()}
+            </div>
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-1">
             {navItems.map((item) => {
@@ -96,7 +146,7 @@ export default function Header() {
 
           {/* Right side - Auth buttons or User menu */}
           <div className="flex items-center space-x-3">
-            {!isLoggedIn ? (
+            {!loggedIn ? (
               // Not logged in - show Sign Up & Login buttons
               <div className="hidden md:flex items-center space-x-2">
                 <Link to="/register">
@@ -189,7 +239,7 @@ export default function Header() {
             })}
 
             {/* Auth buttons or user menu for mobile */}
-            {!isLoggedIn ? (
+            {!loggedIn ? (
               <>
                 <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="ghost" className="w-full justify-start hover:bg-green-50 hover:text-green-700">
@@ -246,6 +296,7 @@ export default function Header() {
           </div>
         )}
       </div>
+    
     </header>
   )
 }

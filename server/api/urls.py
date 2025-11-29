@@ -14,7 +14,9 @@ from .views import (
     ClaimUpdateView,
     AdminStatsView,
     AdminUsersView,
-    AdminReportsView
+    AdminReportsView,
+    AdminUserDetailView,
+    AdminReportResolveView,
 )
 
 urlpatterns = [
@@ -30,6 +32,8 @@ urlpatterns = [
     path("admin/stats/", AdminStatsView.as_view()), 
     path("admin/users/", AdminUsersView.as_view()),
     path("admin/reports/", AdminReportsView.as_view()),
+    path("admin/users/<int:user_id>/", AdminUserDetailView.as_view()), 
+    path("admin/reports/<int:report_id>/resolve/", AdminReportResolveView.as_view()),
     path("auth/register/", RegisterView.as_view()),
     path("auth/login/", LoginView.as_view()),
     path("auth/me/", MeView.as_view()),
