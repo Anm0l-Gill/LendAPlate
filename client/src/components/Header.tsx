@@ -16,8 +16,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { User, LogOut, Settings, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export default function Header() {
-  console.log('[Header] render start')  
+export default function Header() { 
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)

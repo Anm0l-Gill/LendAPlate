@@ -34,7 +34,12 @@ async function authFetch(input: string, init: RequestInit = {}) {
   const res = await fetch(input, init);
   if (res.status === 401) {
     // error
-    throw new Error('Unauthorized. Please log in again.');
+    tokenStore.access = null;
+    tokenStore.refresh = null;
+    localStorage.removeItem('user_role');
+    localStorage.removeItem('user_name');
+    notifyAuthChanged();
+    throw new Error('Session expired. Please log in again.');
   }
   return res;
 }
@@ -157,6 +162,7 @@ export async function login(username: string, password: string) {
       (payload && (payload.error || payload.detail)) || 'Login failed';
     throw new Error(message);
   }
+
   tokenStore.access = payload.access ?? null;
   tokenStore.refresh = payload.refresh ?? null;
   if (payload.user) {
@@ -358,7 +364,6 @@ export async function deleteUser(userId: number): Promise<void> {
 }
 /**
  * Delete a listing (admin only)
- * (you can also make a dedicated admin endpoint later if you want)
  */
 export async function deleteListing(listingId: number): Promise<void> {
   const response = await authFetch(`${API_BASE_URL}/listings/${listingId}/`, {
