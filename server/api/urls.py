@@ -17,6 +17,8 @@ from .views import (
     AdminReportsView,
     AdminUserDetailView,
     AdminReportResolveView,
+    BusinessClaimsView,
+    MyBusinessListingsView, 
 )
 
 urlpatterns = [
@@ -37,4 +39,7 @@ urlpatterns = [
     path("auth/register/", RegisterView.as_view()),
     path("auth/login/", LoginView.as_view()),
     path("auth/me/", MeView.as_view()),
+    path("my/business/listings/", MyBusinessListingsView.as_view(), name="my-business-listings"),
+    path("my/business/claims/", BusinessClaimsView.as_view(), name="my-business-claims"),
+
 ]

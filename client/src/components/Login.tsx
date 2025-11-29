@@ -29,6 +29,7 @@ export default function Login() {
         'user_name',
         `${me.first_name} ${me.last_name}`.trim()
       )
+      localStorage.setItem('user_id', String(me.user_id))
       if (me.user_role === 'business') {
         window.location.href = '/business'
       } else if (me.user_role === 'admin') {

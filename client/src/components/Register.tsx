@@ -46,6 +46,7 @@ export default function Register() {
           [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username
         localStorage.setItem('user_name', displayName)
       }
+      localStorage.setItem('user_id', String(user.user_id))
       if (user?.user_role === 'business') navigate('/business');
       else if (user?.user_role === 'admin') {
         navigate('/admin')

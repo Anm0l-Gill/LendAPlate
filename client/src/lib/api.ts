@@ -233,21 +233,18 @@ export async function getUserClaims(userId: number): Promise<Claim[]> {
 /**
  * Get all listings for a specific business
  */
-export async function getBusinessListings(businessId: number): Promise<Listing[]> {
-  const response = await fetch(`${API_BASE_URL}/listings/`);
-  if (!response.ok) {
+export async function getBusinessListings(): Promise<Listing[]>{
+  const res = await authFetch(`${API_BASE_URL}/my/business/listings/`);
+  if (!res.ok) {
     throw new Error('Failed to fetch business listings');
   }
-  const allListings = await response.json();
-  // Filter to only show this business's listings
-  return allListings.filter((listing: Listing) => listing.business.user_id === businessId);
+  return res.json();
 }
 
 /**
  * Create a new food listing (for businesses)
  */
 export async function createListing(listingData: {
-  business_id: number;
   title: string;
   description: string;
   quantity: number;
@@ -287,13 +284,14 @@ export async function getListingClaims(listingId: number): Promise<Claim[]> {
 /**
  * Get all claims for a business's listings
  */
-export async function getBusinessClaims(businessId: number): Promise<Claim[]> {
-  const response = await authFetch(`${API_BASE_URL}/businesses/${businessId}/claims/`);
-  if (!response.ok) {
+export async function getBusinessClaims(): Promise<Claim[]> {
+  const res = await authFetch(`${API_BASE_URL}/my/business/claims/`);
+  if (!res.ok) {
     throw new Error('Failed to fetch business claims');
   }
-  return response.json();
+  return res.json();
 }
+
 
 /**
  * Accept or deny a claim

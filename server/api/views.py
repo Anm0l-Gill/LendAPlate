@@ -42,7 +42,21 @@ class RegisterView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+class MyBusinessListingsView(generics.ListAPIView):
+    serializer_class = FoodListingSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        # Get the profile tied to the logged-in Django user
+        business = get_profile_for_request_user(self.request)
+
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view their own listings.")
+
+        # Only listings that belong to THIS business
+        return FoodListing.objects.filter(
+            business=business
+        ).order_by("-created_at")
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -129,19 +143,22 @@ class ListingCreateView(APIView):
 # Get claims for a specific listing (with business ownership verification)
 class ListingClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     
     def get_queryset(self):
+        business = get_profile_for_request_user(self.request)
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view claims.")
+
         listing_id = self.kwargs['listing_id']
-        
         # Verify the listing exists
         try:
             listing = FoodListing.objects.select_related('business').get(listing_id=listing_id)
         except FoodListing.DoesNotExist:
             return Claim.objects.none()
         
-        # TODO: verify: if listing.business.user_id != request.user.id:
-        if listing.business.user_id != self.request.user.id:
+        # if listing.business.user_id != request.user.id:
+        if listing.business.user_id != business.user.id:
             raise PermissionDenied("You are not allowed to view claims for this listing.")
         
         return Claim.objects.filter(listing_id=listing_id).order_by('-claim_time')
@@ -149,13 +166,14 @@ class ListingClaimsView(generics.ListAPIView):
 # Get all claims for a business's listings
 class BusinessClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     def get_queryset(self):
-        business_id = self.kwargs['business_id']
-        
+        business = get_profile_for_request_user(self.request)
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view their claims.")
         # Get all listing IDs for this business
         business_listing_ids = FoodListing.objects.filter(
-            business_id=business_id
+            business=business
         ).values_list('listing_id', flat=True)
         
         # Get all claims for those listings
@@ -188,6 +206,11 @@ class ClaimCreateView(APIView):
                 {"detail": "Customer profile not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        if customer.user_role != "customer":
+            return Response(
+                {"detail": "Only customers can create claims."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         # create claim 
         claim = Claim.objects.create(
             listing=listing, 
@@ -204,10 +227,8 @@ class UserClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
     permission_classes = [permissions.IsAuthenticated]
     def get_queryset(self):
-        user_id = self.kwargs["user_id"]
-        if int(user_id) != self.request.user.id:
-            return Claim.objects.none()
-        return Claim.objects.filter(customer_id=user_id).order_by("-claim_time")
+        customer = get_profile_for_request_user(self.request)
+        return Claim.objects.filter(customer=customer).order_by("-claim_time")
 
 # Accept or deny a claim
 class ClaimUpdateView(APIView):
@@ -222,9 +243,12 @@ class ClaimUpdateView(APIView):
             claim = Claim.objects.get(claim_id=claim_id)
         except Claim.DoesNotExist:
             return Response({'error': 'Claim not found'}, status=status.HTTP_404_NOT_FOUND)
-        
+        actor = get_profile_for_request_user(request)
         listing = claim.listing
-        
+        if actor.user_role != "business" or claim.listing.business_id != actor.user_id:
+            raise PermissionDenied("Only the business that owns this listing can update its claims.")
+
+        listing = claim.listing
         if action == 'accept':
             # Mark listing as claimed (keep it claimed)
             FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)

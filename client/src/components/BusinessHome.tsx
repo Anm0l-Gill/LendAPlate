@@ -44,11 +44,24 @@ const [error, setError] = useState<string | null>(null)
     expiry: ''
   })
 
-   // TODO: Replace with actual logged-in business ID from auth context
-  const businessId = 1 // Downtown Bakery from seed data
+   
+  const storedUserId = localStorage.getItem('user_id')
+  const businessId = storedUserId ? Number(storedUserId) : null
 
+  if (!businessId) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100">
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center text-green-700 font-semibold text-lg">
+          Loading business account...
+        </div>
+      </div>
+    </div>
+  )
+}
   /* Load business's listings and claims when page loads */
   useEffect(() => {
+    if (!businessId) return
     const loadData = async () => {
       try {
         setIsLoading(true)
@@ -56,8 +69,8 @@ const [error, setError] = useState<string | null>(null)
         
         // Fetch both listings and claims from database
         const [listingsData, claimsData] = await Promise.all([
-          getBusinessListings(businessId),
-          getBusinessClaims(businessId)
+          getBusinessListings(),
+          getBusinessClaims()
         ])
         
         setListings(listingsData)
@@ -91,7 +104,6 @@ const [error, setError] = useState<string | null>(null)
     try {
       // Build listing object for API
       const listingData = {
-        business_id: businessId,
         title: newListing.title,
         description: newListing.description,
         quantity: parseInt(newListing.quantity),
@@ -152,7 +164,7 @@ const [error, setError] = useState<string | null>(null)
       //remove this claim card from UI
       setClaims(prev => prev.filter(c => c.claim_id !== claimId));
       //Refresh listings
-      getBusinessListings(businessId).then(setListings).catch(() => {});
+      getBusinessListings().then(setListings).catch(() => {});
     
       alert(action === 'accept' ? 'Claim accepted!' : 'Claim denied and listing made available again')
     } catch (error) {

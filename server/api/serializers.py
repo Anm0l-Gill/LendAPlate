@@ -9,7 +9,12 @@ class RegisterSerializer(serializers.Serializer):
     first_name  = serializers.CharField(max_length=30)
     last_name   = serializers.CharField(max_length=30)
     user_role   = serializers.ChoiceField(choices=["customer","business"])
-
+    phone_number = serializers.CharField(max_length=15)
+    def validate_phone_number(self, value):
+        #validate if exists
+        if AppUser.objects.filter(phone_number=value).exists():
+            raise serializers.ValidationError("Phone number already in use.")
+        return value
     def create(self, validated):
         # 1) Django auth user (for JWT)
         user = User.objects.create_user(
@@ -26,7 +31,7 @@ class RegisterSerializer(serializers.Serializer):
             last_name=validated["last_name"],
             email_address=validated["email"],
             username=validated["username"],
-            phone_number=f"virtual-{validated['username']}",
+            phone_number=validated["phone_number"],
             # not used; auth is handled by Django User
             password="***",   
         )
