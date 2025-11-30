@@ -1,13 +1,12 @@
 /* Login page - user authentication with email and password */
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { login, getMe } from '@/lib/api'
 
 export default function Login() {
-  const navigate = useNavigate()
   /* Form state - stores email and password inputs */
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -96,6 +95,13 @@ export default function Login() {
                 className="h-12 rounded-xl border-2 border-green-100 focus:border-green-500 transition-colors"
               />
             </div>
+
+            {/* Error message display */}
+            {err && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600 font-medium">{err}</p>
+            </div>
+            )}
 
             {/* Submit button shows loading state while signing in */}
             <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>

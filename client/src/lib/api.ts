@@ -148,8 +148,29 @@ export async function register(data: {
     ),
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) {console.error('Register error response:', body);
-    const message =(body && (body.detail || JSON.stringify(body))) ||'Register failed';
+  
+  if (!res.ok) {
+    console.error('Register error response:', body);
+    
+    // Extract clean error message
+    let message = 'Registration failed';
+  
+    if (body?.detail) {
+        message = body.detail;
+    } else if (body?.username) {
+        message = `Username: ${body.username[0]}`;
+    } else if (body?.email) {
+        message = `Email: ${body.email[0]}`;
+    } else if (body?.phone_number) {
+        message = 'Phone number is already in use';
+    } else if (body && typeof body === 'object') {
+        // Get first error from object
+        const firstKey = Object.keys(body)[0];
+    if (firstKey && Array.isArray(body[firstKey])) {
+        message = body[firstKey][0];
+    }
+    }
+
     throw new Error(message);
   }
 

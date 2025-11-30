@@ -213,11 +213,15 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Error message */}
+            {/* Error message display */}
             {err && (
-              <p className="text-sm text-red-600">
-                {err}
-              </p>
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600 font-medium">
+                {err.includes('JSON') || err.includes('{') || err.includes('}') 
+                    ? 'Registration failed. Please check your information and try again.' 
+                    : err}
+                </p>
+            </div>
             )}
 
             {/* Submit */}
