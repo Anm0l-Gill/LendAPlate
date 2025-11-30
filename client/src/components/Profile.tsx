@@ -4,7 +4,6 @@ import { useState} from 'react'
 import type { FormEvent } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { submitReport } from '@/lib/api'
 
 type Claim = {
   id: number
@@ -45,28 +44,21 @@ export default function Profile() {
   const [newReport, setNewReport] = useState('')
   const [isSubmittingReport, setIsSubmittingReport] = useState(false)
 
-  const handleSubmitReport = async (e: FormEvent) => {
-  e.preventDefault()
-  if (!newReport.trim()) {
-    alert('Please describe your issue or feedback before submitting.')
-    return
-  }
-  setIsSubmittingReport(true)
+  const handleSubmitReport = (e: FormEvent) => {
+    e.preventDefault()
+    if (!newReport.trim()) {
+      alert('Please describe your issue or feedback before submitting.')
+      return
+    }
+    setIsSubmittingReport(true)
 
-  
-  try {
-    // Call backend to create the report
-    await submitReport({ reason: newReport.trim() })
-    alert('Report submitted successfully!')
-    setNewReport('')
-  } catch (err: any) {
-    console.error(err)
-    alert(err.message || 'Failed to submit report')
-  } finally {
-    setIsSubmittingReport(false)
+    // Mock submit – later POST to /api/reports
+    setTimeout(() => {
+      setIsSubmittingReport(false)
+      alert('Report submitted successfully! (Mock action)')
+      setNewReport('')
+    }, 700)
   }
-}
-
 
   const getStatusStyles = (status: Claim['status']) => {
     if (status === 'upcoming') return 'bg-amber-100 text-amber-700 border-amber-200'
