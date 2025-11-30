@@ -61,7 +61,7 @@ class MyBusinessListingsView(generics.ListAPIView):
         return FoodListing.objects.filter(
             business=business
         ).order_by("-created_at")
-        
+
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -145,10 +145,13 @@ class ListingDetailView(generics.RetrieveAPIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Delete related claims first to avoid foreign key issues
+        # 1. Delete all reports for this listing
+        Report.objects.filter(listing=listing).delete()
+        
+        # 2. Delete all claims for this listing
         Claim.objects.filter(listing=listing).delete()
         
-        # Delete the listing
+        # 3. Now we can safely delete the listing
         listing.delete()
         
         return Response(
@@ -448,10 +451,15 @@ class AdminReportResolveView(APIView):
         listing = report.listing
 
         if action == "remove_listing":
-            # delete related claims first
+            # 1. Delete all reports for this listing (including the current one)
+            Report.objects.filter(listing=listing).delete()
+            
+            # 2. Delete all claims for this listing
             Claim.objects.filter(listing=listing).delete()
+            
+            # 3. Now we can delete the listing
             listing.delete()
-            report.delete()
+            
             return Response(
                 {"message": "Listing removed and report resolved"},
                 status=status.HTTP_200_OK
