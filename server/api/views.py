@@ -236,7 +236,7 @@ class ClaimCreateView(APIView):
             )
         if customer.user_role != "customer":
             return Response(
-                {"detail": "Only customers can create claims."},
+                {"detail": "Only customers can claim listings."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         # create claim 
