@@ -289,6 +289,18 @@ class ClaimUpdateView(APIView):
         
         return Response(ClaimSerializer(claim).data, status=status.HTTP_200_OK)
 
+
+class ReportCreateView(generics.CreateAPIView):
+    queryset = Report.objects.all()
+    serializer_class = ReportSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        # get AppUser profile for the logged-in Django user
+        reporter = get_profile_for_request_user(self.request)
+        serializer.save(reported_by=reporter)
+
+
 # Get admin dashboard statistics
 class AdminStatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]

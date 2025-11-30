@@ -41,6 +41,27 @@ class AppUserSerializer(serializers.ModelSerializer):
         model = AppUser
         fields = ("user_id","user_role","first_name","last_name","email_address","username","phone_number")
 
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = AppUser
+        fields = (
+            "username",
+            "password",
+            "user_role",       
+            "first_name",
+            "last_name",
+            "email_address",
+            "phone_number",
+        )
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = AppUser(**validated_data)
+        user.set_password(password)
+        user.save()
+        return user
+
 class FoodListingSerializer(serializers.ModelSerializer):
     business = AppUserSerializer(read_only=True)
     class Meta:
@@ -86,3 +107,4 @@ class ReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Report
         fields = ('report_id', 'listing', 'reported_by', 'reason')
+        read_only_fields = ("report_id", "reported_by")

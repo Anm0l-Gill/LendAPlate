@@ -1,0 +1,196 @@
+// client/src/components/Profile.tsx
+
+import { useState} from 'react'
+import type { FormEvent } from 'react'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+
+type Claim = {
+  id: number
+  title: string
+  businessName: string
+  claimedAt: string
+  status: 'upcoming' | 'completed' | 'cancelled'
+}
+
+export default function Profile() {
+  // Mocked user info – later you can fetch from backend
+  const [user] = useState({
+    displayName: 'Demo User',
+    email: 'demo@example.com',
+    role: 'customer',
+    joinDate: 'Joined Nov 2025',
+    totalClaims: 7
+  })
+
+  // Mocked claims – replace with API data later
+  const [claims] = useState<Claim[]>([
+    {
+      id: 1,
+      title: 'Fresh Bread Loaves',
+      businessName: 'Sarah’s Bakery',
+      claimedAt: 'Nov 24, 2025 · 6:30 PM',
+      status: 'upcoming'
+    },
+    {
+      id: 2,
+      title: 'Family Meal Box',
+      businessName: 'Downtown Diner',
+      claimedAt: 'Nov 20, 2025 · 5:00 PM',
+      status: 'completed'
+    }
+  ])
+
+  const [newReport, setNewReport] = useState('')
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false)
+
+  const handleSubmitReport = (e: FormEvent) => {
+    e.preventDefault()
+    if (!newReport.trim()) {
+      alert('Please describe your issue or feedback before submitting.')
+      return
+    }
+    setIsSubmittingReport(true)
+
+    // Mock submit – later POST to /api/reports
+    setTimeout(() => {
+      setIsSubmittingReport(false)
+      alert('Report submitted successfully! (Mock action)')
+      setNewReport('')
+    }, 700)
+  }
+
+  const getStatusStyles = (status: Claim['status']) => {
+    if (status === 'upcoming') return 'bg-amber-100 text-amber-700 border-amber-200'
+    if (status === 'completed') return 'bg-green-100 text-green-700 border-green-200'
+    return 'bg-slate-100 text-slate-700 border-slate-200'
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-20 md:pb-8">
+      <div className="container mx-auto px-4 py-8 max-w-2xl">
+        <h1 className="text-4xl font-bold mb-8 bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
+          Profile
+        </h1>
+
+        <div className="space-y-6">
+          {/* Overview / basic info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Profile Overview</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Name</p>
+                <p className="text-sm text-muted-foreground">{user.displayName}</p>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Email</p>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Role</p>
+                  <div className="flex items-center mt-1">
+                    <span
+                      className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border-2 ${
+                        user.role === 'admin'
+                          ? 'bg-red-100 text-red-700 border-red-200'
+                          : user.role === 'business'
+                          ? 'bg-blue-100 text-blue-700 border-blue-200'
+                          : 'bg-green-100 text-green-700 border-green-200'
+                      }`}
+                    >
+                      {user.role}
+                    </span>
+                    <span className="ml-3 text-sm text-muted-foreground">
+                      {user.role === 'customer' && 'Browse and claim surplus food'}
+                      {user.role === 'business' && 'Post and manage food listings'}
+                      {user.role === 'admin' && 'Manage platform and users'}
+                    </span>
+                  </div>
+                </div>
+                <div className="px-4 py-2 rounded-xl bg-green-50 border-2 border-green-100 text-center">
+                  <p className="text-xs text-muted-foreground">Total Claims</p>
+                  <p className="text-lg font-semibold text-green-700">
+                    {user.totalClaims}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1">{user.joinDate}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Claims / activity */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">My Claims</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {claims.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  You haven&apos;t claimed any food yet. Once you make a claim, it will show up here.
+                </p>
+              ) : (
+                claims.map((claim) => (
+                  <div
+                    key={claim.id}
+                    className="flex items-start justify-between p-4 bg-green-50/50 rounded-xl border-2 border-green-100"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">
+                        {claim.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {claim.businessName} · {claim.claimedAt}
+                      </p>
+                    </div>
+                    <span
+                      className={
+                        'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ' +
+                        getStatusStyles(claim.status)
+                      }
+                    >
+                      {claim.status === 'upcoming' && 'Upcoming'}
+                      {claim.status === 'completed' && 'Completed'}
+                      {claim.status === 'cancelled' && 'Cancelled'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Reports */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Reports & Feedback</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitReport} className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Report an issue with a listing, a pickup, or share feedback about LendAPlate.
+                </p>
+                <textarea
+                  value={newReport}
+                  onChange={(e) => setNewReport(e.target.value)}
+                  className="w-full min-h-[100px] rounded-xl border-2 border-green-100 p-3 text-sm outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-y bg-white/70"
+                  placeholder="Describe what happened, where, and when..."
+                />
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    disabled={isSubmittingReport}
+                    className="h-11 px-6 rounded-xl"
+                  >
+                    {isSubmittingReport ? 'Submitting...' : 'Submit Report'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}

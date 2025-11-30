@@ -6,6 +6,7 @@ import CustomerHome from './components/CustomerHome'
 import BusinessHome from './components/BusinessHome'
 import AdminHome from './components/AdminHome'
 import Settings from './components/Settings'
+import Profile from './components/Profile'
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
             <Route path="/business" element={<BusinessHome />} />
             <Route path="/admin" element={<AdminHome />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/profile" element={<Profile />} />
         </Routes>
       </main>
     </div>
