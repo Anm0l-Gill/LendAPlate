@@ -107,3 +107,4 @@ class ReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Report
         fields = ('report_id', 'listing', 'reported_by', 'reason')
+        read_only_fields = ("report_id", "reported_by")

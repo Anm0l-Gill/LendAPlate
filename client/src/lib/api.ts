@@ -115,6 +115,14 @@ export interface Report {
   reason: string | null;
 }
 
+export interface ProfileOverview {
+  displayName: string;
+  email: string;
+  role: string;
+  totalClaims: number;
+  joinDate?: string; // optional for now unless backend sends it
+}
+
 
 // API Functions
 export async function register(data: {
@@ -342,6 +350,33 @@ export async function getAdminUsers(): Promise<User[]> {
 }
 
 /**
+ * Create a report or feedback entry (regular user).
+ * Backend should expose POST /api/reports/ that takes { reason, listing_id? }.
+ */
+export async function submitReport(data: {
+  reason: string;
+  listing_id?: number;
+}): Promise<Report> {
+  const response = await authFetch(`${API_BASE_URL}/reports/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  });
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      (body && (body.error || body.detail)) || 'Failed to submit report';
+    throw new Error(message);
+  }
+
+  return body as Report;
+}
+
+/**
  * Get all reports (admin only)
  */
 export async function getAdminReports(): Promise<Report[]> {
@@ -393,6 +428,37 @@ export async function resolveReport(
     throw new Error('Failed to resolve report');
   }
 }
+
+/**
+ * Get data needed for the Profile page:
+ * - the logged-in user's basic info
+ * - all of their claims
+ * We reuse getMe() and getUserClaims() so no extra backend endpoint is required.
+ */
+export async function getProfileData(): Promise<{
+  profile: ProfileOverview;
+  claims: Claim[];
+}> {
+  // 1. Who is logged in?
+  const me = await getMe(); // Business | Customer
+
+  // 2. Get all claims for this user
+  const claims = await getUserClaims(me.user_id);
+
+  // 3. Build a nice profile object for the front-end
+  const profile: ProfileOverview = {
+    displayName:
+      `${me.first_name} ${me.last_name}`.trim() || me.username,
+    email: me.email_address,
+    role: me.user_role,
+    totalClaims: claims.length,
+    // you can swap this once backend returns a real join date
+    // joinDate: 'Joined Nov 2025',
+  };
+
+  return { profile, claims };
+}
+
 /**
  * Health check endpoint
  */
