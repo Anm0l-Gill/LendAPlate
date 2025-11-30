@@ -92,6 +92,14 @@ export default function Header() {
       items.push({ path: '/admin', label: 'Admin', showFor: ['admin'] })
     }
 
+    if (loggedIn && userRole !== 'guest') {
+    items.push({
+      path: '/profile',
+      label: 'Profile',
+      showFor: ['customer', 'business', 'admin']
+    })
+  }
+
     return items
   }
 
