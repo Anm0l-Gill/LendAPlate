@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { User, LogOut, Settings, Menu, X } from 'lucide-react'
+import { User, LogOut, Settings, Menu, X, Building2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function Header() { 
@@ -66,25 +66,6 @@ export default function Header() {
     navigate('/login')
   }
 
-  /* Navigation items based on user role */
-  const getNavItems = () => {
-    const items = []
-
-    // Business tab only for business and admin users
-    if (userRole === 'business' || userRole === 'admin') {
-      items.push({ path: '/business', label: 'Business' })
-    }
-
-    // Admin tab only for admin users
-    if (userRole === 'admin') {
-      items.push({ path: '/admin', label: 'Admin' })
-    }
-
-    return items
-  }
-
-  const navItems = getNavItems()
-
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
       <div className="container mx-auto px-4">
@@ -98,28 +79,6 @@ export default function Header() {
               LendAPlate
             </span>
           </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path
-              return (
-                <Link key={item.path} to={item.path}>
-                  <Button
-                    variant={isActive ? "default" : "ghost"}
-                    className={cn(
-                      "font-medium transition-all",
-                      isActive 
-                        ? "bg-green-600 text-white hover:bg-green-700" 
-                        : "hover:bg-green-50 hover:text-green-700"
-                    )}
-                  >
-                    {item.label}
-                  </Button>
-                </Link>
-              )
-            })}
-          </nav>
 
           {/* Right side - Auth buttons or User menu */}
           <div className="flex items-center space-x-3">
@@ -157,15 +116,28 @@ export default function Header() {
                         <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
                       </div>
                     </DropdownMenuLabel>
+
+                     {/* Business Dashboard */}
+                    {(userRole === 'business') && (
+                      <DropdownMenuItem onClick={() => navigate('/business')} className="cursor-pointer">
+                        <Building2 className="mr-2 h-4 w-4" />
+                        Business Dashboard
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
+                    
+                    {(userRole === 'customer')  && (
+                        <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
                       <User className="mr-2 h-4 w-4" />
                       Profile
                     </DropdownMenuItem>
+                    )}
+
                     <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
                       <Settings className="mr-2 h-4 w-4" />
                       Settings
                     </DropdownMenuItem>
+                    
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600">
                       <LogOut className="mr-2 h-4 w-4" />
@@ -191,30 +163,6 @@ export default function Header() {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t py-4 space-y-2">
-            {/* Navigation items */}
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <Button
-                    variant={isActive ? "default" : "ghost"}
-                    className={cn(
-                      "w-full justify-start font-medium",
-                      isActive 
-                        ? "bg-green-600 text-white" 
-                        : "hover:bg-green-50 hover:text-green-700"
-                    )}
-                  >
-                    {item.label}
-                  </Button>
-                </Link>
-              )
-            })}
-
             {/* Auth buttons or user menu for mobile */}
             {!loggedIn ? (
               <>
@@ -235,7 +183,25 @@ export default function Header() {
                   <p className="text-sm font-medium">{userName}</p>
                   <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
                 </div>
-                <Button
+
+                {/* Business Dashboard - mobile */}
+                {(userRole === 'business') && (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      navigate('/business')
+                      setMobileMenuOpen(false)
+                    }}
+                  >
+                    <Building2 className="mr-2 h-4 w-4" />
+                    Business Dashboard
+                  </Button>
+                )}
+
+                {/* Customer Profile - mobile */}
+                {(userRole === 'customer') && (
+                    <Button
                   variant="ghost"
                   className="w-full justify-start"
                   onClick={() => {
@@ -246,6 +212,20 @@ export default function Header() {
                   <User className="mr-2 h-4 w-4" />
                   Profile
                 </Button>
+                )}
+
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    navigate('/settings')
+                    setMobileMenuOpen(false)
+                  }}
+                >
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </Button>
+
                 <Button
                   variant="ghost"
                   className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
