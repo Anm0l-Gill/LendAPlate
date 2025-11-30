@@ -145,13 +145,7 @@ class ListingDetailView(generics.RetrieveAPIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # 1. Delete all reports for this listing
-        Report.objects.filter(listing=listing).delete()
-        
-        # 2. Delete all claims for this listing
-        Claim.objects.filter(listing=listing).delete()
-        
-        # 3. Now we can safely delete the listing
+        # Delete the listing
         listing.delete()
         
         return Response(
@@ -383,11 +377,9 @@ def require_admin(request):
 
 # Get all users for admin
 class AdminUsersView(generics.ListAPIView):
-    
-    # admin authentication check
-    
     serializer_class = AppUserSerializer
     permission_classes = [permissions.IsAuthenticated]
+    
     def get_queryset(self):
         require_admin(self.request)
         return AppUser.objects.all().order_by('-user_id')
@@ -396,7 +388,7 @@ class AdminUserDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, user_id):
-        #Admin-only: delete an AppUser (and their profile).
+        # Admin-only: delete an AppUser (and their profile).
         require_admin(request)
 
         try:
@@ -410,7 +402,6 @@ class AdminUserDetailView(APIView):
 # Get all reports
 class AdminReportsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    # admin authentication check
     
     def get(self, request):
         require_admin(request)
@@ -451,13 +442,8 @@ class AdminReportResolveView(APIView):
         listing = report.listing
 
         if action == "remove_listing":
-            # 1. Delete all reports for this listing (including the current one)
-            Report.objects.filter(listing=listing).delete()
             
-            # 2. Delete all claims for this listing
-            Claim.objects.filter(listing=listing).delete()
-            
-            # 3. Now we can delete the listing
+            # Delete the listing
             listing.delete()
             
             return Response(

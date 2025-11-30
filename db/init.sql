@@ -47,7 +47,7 @@ Listing_id                  INT                                             NOT 
 Customer_id                 INT                                             NOT NULL,
 Claim_time                  TIMESTAMP                                       NOT NULL DEFAULT CURRENT_TIMESTAMP,
 PRIMARY KEY (Claim_id),
-FOREIGN KEY (Listing_id) REFERENCES FOOD_LISTING(Listing_id),
+FOREIGN KEY (Listing_id) REFERENCES FOOD_LISTING(Listing_id) ON DELETE CASCADE,
 FOREIGN KEY (Customer_id) REFERENCES APP_USER(User_id) ON DELETE CASCADE
 );
 
@@ -76,6 +76,6 @@ Listing_id                  INT                                             NOT 
 Reported_by                 INT                                             NOT NULL,
 Reason                      VARCHAR(255),
 PRIMARY KEY (Report_id),
-FOREIGN KEY (Listing_id) REFERENCES FOOD_LISTING(Listing_id),
+FOREIGN KEY (Listing_id) REFERENCES FOOD_LISTING(Listing_id) ON DELETE CASCADE,
 FOREIGN KEY (Reported_by) REFERENCES APP_USER(User_id) ON DELETE CASCADE
 );
