@@ -11,8 +11,10 @@ from django.contrib.auth import authenticate, get_user_model
 from rest_framework.exceptions import PermissionDenied
 
 User = get_user_model()
+
 def health(request):
     return JsonResponse({"status": "ok"})
+
 def get_profile_for_request_user(request):
     try:
         return AppUser.objects.get(username=request.user.username)
@@ -43,6 +45,7 @@ class RegisterView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
 class MyBusinessListingsView(generics.ListAPIView):
     serializer_class = FoodListingSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -58,6 +61,7 @@ class MyBusinessListingsView(generics.ListAPIView):
         return FoodListing.objects.filter(
             business=business
         ).order_by("-created_at")
+        
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -128,17 +132,29 @@ class ListingDetailView(generics.RetrieveAPIView):
     serializer_class = FoodListingSerializer
     lookup_field = "listing_id"
     permission_classes = [permissions.AllowAny]
+    
     def delete(self, request, listing_id):
-        # Admin-only delete endpoint for a listing.
+        # Admin-only delete endpoint for a listing
         require_admin(request)
 
         try:
             listing = FoodListing.objects.get(listing_id=listing_id)
         except FoodListing.DoesNotExist:
-            return Response({"error": "Listing not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "Listing not found"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
 
+        # Delete related claims first to avoid foreign key issues
+        Claim.objects.filter(listing=listing).delete()
+        
+        # Delete the listing
         listing.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        
+        return Response(
+            {"message": "Listing deleted successfully"},
+            status=status.HTTP_204_NO_CONTENT
+        )
 
 # Create a new food listing (for businesses)
 class ListingCreateView(APIView):
@@ -354,12 +370,14 @@ class AdminStatsView(APIView):
             'total_reports': total_reports,
             'claimed_listings': claimed_listings,
         })
+
 def require_admin(request):
     profile = get_profile_for_request_user(request)
     if profile.user_role != "admin":
         raise PermissionDenied("Not authorized")
 
     return profile
+
 # Get all users for admin
 class AdminUsersView(generics.ListAPIView):
     
@@ -370,6 +388,7 @@ class AdminUsersView(generics.ListAPIView):
     def get_queryset(self):
         require_admin(self.request)
         return AppUser.objects.all().order_by('-user_id')
+
 class AdminUserDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
