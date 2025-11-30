@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
+import {useNavigate} from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
-import { getListings, claimListing, type Listing } from '@/lib/api'
+import { getListings, claimListing, isLoggedIn, type Listing } from '@/lib/api'
 
 /* Import all food images from assets folder */
 import breadImg from '@/assets/bread.jpg'
@@ -32,7 +33,10 @@ export default function CustomerHome() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-/* Load food listings from database when page loads */
+  /* Router navigation for redirects */
+  const navigate = useNavigate()
+
+  /* Load food listings from database when page loads */
   useEffect(() => {
     const loadListings = async () => {
       try {
@@ -61,8 +65,15 @@ export default function CustomerHome() {
 
    /* Handle claiming a food item - creates claim record in database */
   const handleClaim = async (listingId: number) => {
+
+    // Check if user is logged in before attempting to claim
+    if (!isLoggedIn()) {
+      alert('Please log in to claim food listings')
+      navigate('/login')
+      return
+    }
+
     try {
-      const customerId = 7 // TODO: Replace with actual logged-in user ID from auth context
       
       await claimListing(listingId)
       alert('Successfully claimed listing!')
@@ -73,7 +84,13 @@ export default function CustomerHome() {
     } catch (error) {
       console.error('Failed to claim listing:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to claim listing'
-      alert(errorMessage)
+      
+      // If session expired (401 error), redirect to login
+      if (errorMessage.includes('Session expired') || errorMessage.includes('log in')) {
+        navigate('/login')
+      } else {
+        alert(errorMessage)
+      }
     }
   }
 
