@@ -7,9 +7,10 @@ from .serializers import FoodListingSerializer, ClaimSerializer, ClaimCreateSeri
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import RegisterSerializer, AppUserSerializer, FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 from rest_framework.exceptions import PermissionDenied
 
+User = get_user_model()
 def health(request):
     return JsonResponse({"status": "ok"})
 def get_profile_for_request_user(request):
@@ -63,17 +64,44 @@ class LoginView(APIView):
     def post(self, request):
         username = request.data.get("username")
         password = request.data.get("password")
-        user = authenticate(request, username=username, password=password)
-        if not user:
+        if not username or not password:
             return Response({"error": "Invalid credentials"}, status=401)
+        profile = None
+        user = authenticate(request, username=username, password=password)
+        
+        if user is not None:
+            try:
+                profile = AppUser.objects.get(username=user.username)
+            except AppUser.DoesNotExist:
+                 profile = None
+            refresh = RefreshToken.for_user(user)
+            profile_data = AppUserSerializer(profile).data if profile else None
+            return Response(
+                {
+                    "access": str(refresh.access_token),
+                    "refresh": str(refresh),
+                    "user": profile_data,
+                }
+            )
+        try:
+            profile = AppUser.objects.get(username=username)
+        except AppUser.DoesNotExist:
+            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+        if profile.password != password:
+            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+        user, created = User.objects.get_or_create(
+            username=profile.username,
+            defaults={
+                "email": profile.email_address,
+                "first_name": profile.first_name,
+                "last_name": profile.last_name,
+            },
+        )
+        user.set_password(password)
+        user.save()
 
         refresh = RefreshToken.for_user(user)
-        try:
-            profile = AppUser.objects.get(username=user.username)
-            profile_data = AppUserSerializer(profile).data
-        except AppUser.DoesNotExist:
-            profile_data = None
-
+        profile_data = AppUserSerializer(profile).data
         return Response(
             {
                 "access": str(refresh.access_token),
@@ -158,7 +186,7 @@ class ListingClaimsView(generics.ListAPIView):
             return Claim.objects.none()
         
         # if listing.business.user_id != request.user.id:
-        if listing.business.user_id != business.user.id:
+        if listing.business.user_id != business.user_id:
             raise PermissionDenied("You are not allowed to view claims for this listing.")
         
         return Claim.objects.filter(listing_id=listing_id).order_by('-claim_time')
