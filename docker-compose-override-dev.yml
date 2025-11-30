@@ -3,9 +3,17 @@ services:
     env_file: .env
     command: >
       bash -lc "python manage.py migrate &&
+                python manage.py create_admin &&
                 python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ./server:/app
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME}
+      ADMIN_LAST_NAME: ${ADMIN_LAST_NAME}
+      ADMIN_PHONE: ${ADMIN_PHONE}
 
   web:
     command: ["npm","run","dev","--","--host"]
