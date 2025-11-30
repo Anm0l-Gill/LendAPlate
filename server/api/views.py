@@ -291,14 +291,44 @@ class ClaimUpdateView(APIView):
 
 
 class ReportCreateView(generics.CreateAPIView):
-    queryset = Report.objects.all()
-    serializer_class = ReportSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def perform_create(self, serializer):
-        # get AppUser profile for the logged-in Django user
-        reporter = get_profile_for_request_user(self.request)
-        serializer.save(reported_by=reporter)
+    def post(self, request):
+        listing_id = request.data.get("listing_id")
+        reason = (request.data.get("reason") or "").strip()
+
+        if not listing_id:
+            return Response(
+                {"error": "listing_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # find listing
+        try:
+            listing = FoodListing.objects.get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
+            return Response(
+                {"error": "Listing not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # current logged-in user (AppUser)
+        try:
+            reporter = get_profile_for_request_user(request)
+        except PermissionDenied:
+            return Response(
+                {"error": "Reporter profile not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # create the report row in DB
+        report = Report.objects.create(
+            listing=listing,
+            reported_by=reporter,
+            reason=reason or None,
+        )
+
+        return Response(ReportSerializer(report).data, status=status.HTTP_201_CREATED)
 
 
 # Get admin dashboard statistics

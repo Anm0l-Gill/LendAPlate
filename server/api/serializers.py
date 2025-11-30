@@ -41,26 +41,6 @@ class AppUserSerializer(serializers.ModelSerializer):
         model = AppUser
         fields = ("user_id","user_role","first_name","last_name","email_address","username","phone_number")
 
-class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
-
-    class Meta:
-        model = AppUser
-        fields = (
-            "username",
-            "password",
-            "user_role",       
-            "first_name",
-            "last_name",
-            "email_address",
-            "phone_number",
-        )
-    def create(self, validated_data):
-        password = validated_data.pop("password")
-        user = AppUser(**validated_data)
-        user.set_password(password)
-        user.save()
-        return user
 
 class FoodListingSerializer(serializers.ModelSerializer):
     business = AppUserSerializer(read_only=True)
@@ -89,7 +69,7 @@ class ClaimCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Listing not found.")
         
         try:
-            customer = AppUser.objects.get(user_id=request.user.username)
+            customer = AppUser.objects.get(username=request.user.username)
         except AppUser.DoesNotExist:
             raise serializers.ValidationError("Customer not found.")
         if customer.user_role != "customer":
@@ -102,9 +82,19 @@ class ClaimCreateSerializer(serializers.Serializer):
 
 class ReportSerializer(serializers.ModelSerializer):
     listing = FoodListingSerializer(read_only=True)
+    listing_id = serializers.IntegerField(write_only=True, required=True)
     reported_by = AppUserSerializer(read_only=True)
     
     class Meta:
         model = Report
-        fields = ('report_id', 'listing', 'reported_by', 'reason')
-        read_only_fields = ("report_id", "reported_by")
+        fields = ('report_id', 'listing','listing_id', 'reported_by', 'reason')
+        read_only_fields = ("report_id", "listing", "reported_by")
+        
+    def create(self, validated_data):
+        listing_id = validated_data.pop("listing_id")
+        try:
+            listing = FoodListing.objects.get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
+            raise serializers.ValidationError({"listing_id": "Invalid listing ID"})
+        report = Report.objects.create(listing=listing, **validated_data)
+        return report
