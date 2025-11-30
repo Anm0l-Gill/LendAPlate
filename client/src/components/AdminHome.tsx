@@ -40,6 +40,11 @@ export default function AdminHome() {
   const [listingSearch, setListingSearch] = useState('')
   const [reportSearch, setReportSearch] = useState('')
 
+   // Loading states for delete actions
+  const [deletingUserId, setDeletingUserId] = useState<number | null>(null)
+  const [deletingListingId, setDeletingListingId] = useState<number | null>(null)
+  const [resolvingReportId, setResolvingReportId] = useState<number | null>(null)
+
   // Load all admin data from database
   useEffect(() => {
     const loadData = async () => {
@@ -90,48 +95,88 @@ export default function AdminHome() {
 
   // Action handlers (backend calls)
   const handleDeleteUser = async (userId: number) => {
-    if (!confirm('Are you sure you want to delete this user?')) return
+    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return
+    
+    setDeletingUserId(userId)
     try {
-      // call backend
-      await deleteUser(userId)    
-      // update UI        
-      setUsers(prev => prev.filter(u => u.user_id !== userId)) 
+      await deleteUser(userId)
+      setUsers(prev => prev.filter(u => u.user_id !== userId))
+      
+      // Show success message
+      alert('User deleted successfully')
+      
+      // Refresh stats
+      const updatedStats = await getAdminStats()
+      setStats(updatedStats)
     } catch (err) {
       console.error('Failed to delete user:', err)
-      alert('Failed to delete user. Please try again.')
+      const errorMessage = err instanceof Error ? err.message : 'Failed to delete user'
+      alert(`Error: ${errorMessage}`)
+    } finally {
+      setDeletingUserId(null)
     }
   }
 
-
   const handleDeleteListing = async (listingId: number) => {
-    if (!confirm('Are you sure you want to delete this listing?')) return
+    if (!confirm('Are you sure you want to delete this listing? This action cannot be undone.')) return
+    
+    setDeletingListingId(listingId)
     try {
-      // call backend
-      await deleteListing(listingId)  
-      // update UI    
-      setListings(prev => prev.filter(l => l.listing_id !== listingId)) 
+      await deleteListing(listingId)
+      setListings(prev => prev.filter(l => l.listing_id !== listingId))
+      
+      // Show success message
+      alert('Listing deleted successfully')
+      
+      // Refresh stats
+      const updatedStats = await getAdminStats()
+      setStats(updatedStats)
     } catch (err) {
       console.error('Failed to delete listing:', err)
-      alert('Failed to delete listing. Please try again.')
+      const errorMessage = err instanceof Error ? err.message : 'Failed to delete listing'
+      alert(`Error: ${errorMessage}`)
+    } finally {
+      setDeletingListingId(null)
     }
   }
 
   const handleResolveReport = async (reportId: number, action: 'remove_listing' | 'dismiss') => {
-    console.log('Resolve report:', reportId, action)
+    const confirmMessage = action === 'remove_listing' 
+      ? 'Remove this listing? This will delete the listing and resolve the report.'
+      : 'Dismiss this report? The listing will remain active.'
+    
+    if (!confirm(confirmMessage)) return
+    
+    setResolvingReportId(reportId)
     try {
       await resolveReport(reportId, action)
+      
       // Remove report from local state
       setReports(prev => prev.filter(r => r.report_id !== reportId))
-      //remove it from listings state
+      
+      // If listing was removed, update listings state
       if (action === 'remove_listing') {
-        const target = reports.find(r => r.report_id === reportId)
-        if (target && 'listing_id' in target) {
-          setListings(prev => prev.filter(l => l.listing_id !== (target as any).listing_id))
+        const report = reports.find(r => r.report_id === reportId)
+        if (report) {
+          setListings(prev => prev.filter(l => l.listing_id !== report.listing_id))
         }
       }
+      
+      // Show success message
+      const message = action === 'remove_listing' 
+        ? 'Listing removed and report resolved' 
+        : 'Report dismissed successfully'
+      alert(message)
+      
+      // Refresh stats
+      const updatedStats = await getAdminStats()
+      setStats(updatedStats)
     } catch (err) {
       console.error('Failed to resolve report:', err)
-      alert('Failed to resolve report. Please try again.')
+      const errorMessage = err instanceof Error ? err.message : 'Failed to resolve report'
+      alert(`Error: ${errorMessage}`)
+    } finally {
+      setResolvingReportId(null)
     }
   }
 
@@ -328,9 +373,10 @@ export default function AdminHome() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDeleteUser(user.user_id)}
+                              disabled={deletingUserId === user.user_id}
                               className="text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className={`h-4 w-4 ${deletingUserId === user.user_id ? 'animate-spin' : ''}`} />
                             </Button>
                           </td>
                         </tr>
@@ -400,9 +446,10 @@ export default function AdminHome() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDeleteListing(listing.listing_id)}
+                              disabled={deletingListingId === listing.listing_id}
                               className="text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className={`h-4 w-4 ${deletingListingId === listing.listing_id ? 'animate-spin' : ''}`} />
                             </Button>
                           </td>
                         </tr>
@@ -458,18 +505,20 @@ export default function AdminHome() {
                               <Button
                                 size="sm"
                                 onClick={() => handleResolveReport(report.report_id, 'remove_listing')}
+                                disabled={resolvingReportId === report.report_id}
                                 className="bg-red-600 hover:bg-red-700"
                               >
                                 <XCircle className="h-4 w-4 mr-1" />
-                                Remove Listing
+                                {resolvingReportId === report.report_id ? 'Removing...' : 'Remove Listing'}
                               </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleResolveReport(report.report_id, 'dismiss')}
+                                disabled={resolvingReportId === report.report_id}
                               >
                                 <CheckCircle className="h-4 w-4 mr-1" />
-                                Dismiss
+                                {resolvingReportId === report.report_id ? 'Dismissing...' : 'Dismiss'}
                               </Button>
                             </div>
                           </td>
