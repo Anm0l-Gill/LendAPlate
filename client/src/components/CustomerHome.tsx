@@ -64,7 +64,7 @@ export default function CustomerHome() {
     try {
       const customerId = 7 // TODO: Replace with actual logged-in user ID from auth context
       
-      await claimListing(listingId, customerId)
+      await claimListing(listingId)
       alert('Successfully claimed listing!')
       
       // Refresh listings from database to show updated claimed status

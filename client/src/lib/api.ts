@@ -6,13 +6,24 @@ const tokenStore = {
   get refresh() { return localStorage.getItem('refresh'); },
   set refresh(v: string | null) { v ? localStorage.setItem('refresh', v) : localStorage.removeItem('refresh'); },
 };
+function notifyAuthChanged() {
+  window.dispatchEvent(new Event('authChanged'))
+}
 export function isLoggedIn() { return !!tokenStore.access; }
-export function logout() { tokenStore.access = null; tokenStore.refresh = null; }
+export function logout() { 
+  tokenStore.access = null; 
+  tokenStore.refresh = null;
+  localStorage.removeItem('user_role');
+  localStorage.removeItem('user_name');
+  notifyAuthChanged();
+
+}
 
 function withAuth(headers: Record<string, string> = {}) {
   const t = tokenStore.access;
   return t ? { ...headers, Authorization: `Bearer ${t}` } : headers;
 }
+
 
 async function authFetch(input: string, init: RequestInit = {}) {
   // merge headers 
@@ -23,7 +34,12 @@ async function authFetch(input: string, init: RequestInit = {}) {
   const res = await fetch(input, init);
   if (res.status === 401) {
     // error
-    throw new Error('Unauthorized. Please log in again.');
+    tokenStore.access = null;
+    tokenStore.refresh = null;
+    localStorage.removeItem('user_role');
+    localStorage.removeItem('user_name');
+    notifyAuthChanged();
+    throw new Error('Session expired. Please log in again.');
   }
   return res;
 }
@@ -140,10 +156,23 @@ export async function login(username: string, password: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
-  if (!res.ok) throw new Error((await res.json()).detail || 'Login failed');
-  const payload = await res.json();
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      (payload && (payload.error || payload.detail)) || 'Login failed';
+    throw new Error(message);
+  }
+
   tokenStore.access = payload.access ?? null;
   tokenStore.refresh = payload.refresh ?? null;
+  if (payload.user) {
+    localStorage.setItem('user_role', payload.user.user_role);
+    localStorage.setItem(
+      'user_name',
+      `${payload.user.first_name} ${payload.user.last_name}`.trim()
+    );
+  }
+  notifyAuthChanged();
   return payload;
 }
 export async function getMe(): Promise<Business | Customer> {
@@ -177,20 +206,19 @@ export async function getListing(listingId: number): Promise<Listing> {
 /**
  * Claim a listing
  */
-export async function claimListing(listingId: number, customerId: number): Promise<Claim> {
-  const response = await fetch(`${API_BASE_URL}/claims/`, {
+export async function claimListing(listingId: number): Promise<Claim> {
+  const response = await authFetch(`${API_BASE_URL}/claims/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       listing_id: listingId,
-      customer_id: customerId,
     }),
   });
   
   if (!response.ok) {
-    const error = await response.json();
+    const error = await response.json().catch(() => ({}));
     throw new Error(error.detail || 'Failed to claim listing');
   }
   
@@ -201,7 +229,7 @@ export async function claimListing(listingId: number, customerId: number): Promi
  * Get all claims for a specific user
  */
 export async function getUserClaims(userId: number): Promise<Claim[]> {
-  const response = await fetch(`${API_BASE_URL}/users/${userId}/claims/`);
+  const response = await authFetch(`${API_BASE_URL}/users/${userId}/claims/`);
   if (!response.ok) {
     throw new Error('Failed to fetch claims');
   }
@@ -211,21 +239,18 @@ export async function getUserClaims(userId: number): Promise<Claim[]> {
 /**
  * Get all listings for a specific business
  */
-export async function getBusinessListings(businessId: number): Promise<Listing[]> {
-  const response = await fetch(`${API_BASE_URL}/listings/`);
-  if (!response.ok) {
+export async function getBusinessListings(): Promise<Listing[]>{
+  const res = await authFetch(`${API_BASE_URL}/my/business/listings/`);
+  if (!res.ok) {
     throw new Error('Failed to fetch business listings');
   }
-  const allListings = await response.json();
-  // Filter to only show this business's listings
-  return allListings.filter((listing: Listing) => listing.business.user_id === businessId);
+  return res.json();
 }
 
 /**
  * Create a new food listing (for businesses)
  */
 export async function createListing(listingData: {
-  business_id: number;
   title: string;
   description: string;
   quantity: number;
@@ -265,19 +290,20 @@ export async function getListingClaims(listingId: number): Promise<Claim[]> {
 /**
  * Get all claims for a business's listings
  */
-export async function getBusinessClaims(businessId: number): Promise<Claim[]> {
-  const response = await authFetch(`${API_BASE_URL}/businesses/${businessId}/claims/`);
-  if (!response.ok) {
+export async function getBusinessClaims(): Promise<Claim[]> {
+  const res = await authFetch(`${API_BASE_URL}/my/business/claims/`);
+  if (!res.ok) {
     throw new Error('Failed to fetch business claims');
   }
-  return response.json();
+  return res.json();
 }
+
 
 /**
  * Accept or deny a claim
  */
 export async function updateClaim(claimId: number, action: 'accept' | 'deny'): Promise<{ message?: string } | Claim> {
-  const response = await fetch(`${API_BASE_URL}/claims/${claimId}/`, {
+  const response = await authFetch(`${API_BASE_URL}/claims/${claimId}/`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -297,7 +323,7 @@ export async function updateClaim(claimId: number, action: 'accept' | 'deny'): P
  * Get admin dashboard statistics
  */
 export async function getAdminStats(): Promise<AdminStats> {
-  const response = await fetch(`${API_BASE_URL}/admin/stats/`);
+  const response = await authFetch(`${API_BASE_URL}/admin/stats/`);
   if (!response.ok) {
     throw new Error('Failed to fetch admin stats');
   }
@@ -308,7 +334,7 @@ export async function getAdminStats(): Promise<AdminStats> {
  * Get all users (admin only)
  */
 export async function getAdminUsers(): Promise<User[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/users/`);
+  const response = await authFetch(`${API_BASE_URL}/admin/users/`);
   if (!response.ok) {
     throw new Error('Failed to fetch users');
   }
@@ -319,13 +345,54 @@ export async function getAdminUsers(): Promise<User[]> {
  * Get all reports (admin only)
  */
 export async function getAdminReports(): Promise<Report[]> {
-  const response = await fetch(`${API_BASE_URL}/admin/reports/`);
+  const response = await authFetch(`${API_BASE_URL}/admin/reports/`);
   if (!response.ok) {
     throw new Error('Failed to fetch reports');
   }
   return response.json();
 }
+/**
+ * Delete a user (admin only)
+ */
+export async function deleteUser(userId: number): Promise<void> {
+  const response = await authFetch(`${API_BASE_URL}/admin/users/${userId}/`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw new Error('Failed to delete user');
+  }
+}
+/**
+ * Delete a listing (admin only)
+ */
+export async function deleteListing(listingId: number): Promise<void> {
+  const response = await authFetch(`${API_BASE_URL}/listings/${listingId}/`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw new Error('Failed to delete listing');
+  }
+}
 
+/**
+ * Resolve a report (admin only)
+ * action = 'remove_listing' | 'dismiss'
+ */
+export async function resolveReport(
+  reportId: number,
+  action: 'remove_listing' | 'dismiss'
+): Promise<void> {
+  const response = await authFetch(`${API_BASE_URL}/admin/reports/${reportId}/resolve/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action }),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to resolve report');
+  }
+}
 /**
  * Health check endpoint
  */

@@ -8,9 +8,15 @@ from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import RegisterSerializer, AppUserSerializer, FoodListingSerializer, ClaimSerializer, ClaimCreateSerializer
 from django.contrib.auth import authenticate
+from rest_framework.exceptions import PermissionDenied
 
 def health(request):
     return JsonResponse({"status": "ok"})
+def get_profile_for_request_user(request):
+    try:
+        return AppUser.objects.get(username=request.user.username)
+    except AppUser.DoesNotExist:
+        raise PermissionDenied("Profile not found for this user")
 
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -23,7 +29,7 @@ class RegisterView(APIView):
         refresh = RefreshToken.for_user(user)
         # return a profile the frontend can store
         try:
-            profile = AppUser.objects.get(user_id=user.id)
+            profile = AppUser.objects.get(username=user.username)
             profile_data = AppUserSerializer(profile).data
         except AppUser.DoesNotExist:
             profile_data = None
@@ -36,7 +42,21 @@ class RegisterView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+class MyBusinessListingsView(generics.ListAPIView):
+    serializer_class = FoodListingSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        # Get the profile tied to the logged-in Django user
+        business = get_profile_for_request_user(self.request)
+
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view their own listings.")
+
+        # Only listings that belong to THIS business
+        return FoodListing.objects.filter(
+            business=business
+        ).order_by("-created_at")
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -49,7 +69,7 @@ class LoginView(APIView):
 
         refresh = RefreshToken.for_user(user)
         try:
-            profile = AppUser.objects.get(user_id=user.id)
+            profile = AppUser.objects.get(username=user.username)
             profile_data = AppUserSerializer(profile).data
         except AppUser.DoesNotExist:
             profile_data = None
@@ -66,22 +86,31 @@ class MeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        try:
-            profile = AppUser.objects.get(user_id=request.user.id)
-        except AppUser.DoesNotExist:
-            return Response({"error": "Profile not found"}, status=404)
+        profile = get_profile_for_request_user(request)
         return Response(AppUserSerializer(profile).data)
         
 class ListingListView(generics.ListAPIView):
     queryset = FoodListing.objects.order_by("-created_at")
     serializer_class = FoodListingSerializer
-    permission_classes = [permissions.AllowAny]
+    lookup_field = "listing_id"
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 class ListingDetailView(generics.RetrieveAPIView):
     queryset = FoodListing.objects.all()
     serializer_class = FoodListingSerializer
     lookup_field = "listing_id"
     permission_classes = [permissions.AllowAny]
+    def delete(self, request, listing_id):
+        # Admin-only delete endpoint for a listing.
+        require_admin(request)
+
+        try:
+            listing = FoodListing.objects.get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
+            return Response({"error": "Listing not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        listing.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 # Create a new food listing (for businesses)
 class ListingCreateView(APIView):
@@ -89,8 +118,8 @@ class ListingCreateView(APIView):
     def post(self, request):
 
         try:
-            business = AppUser.objects.get(user_id=request.user.id)
-        except AppUser.DoesNotExist:
+            business = get_profile_for_request_user(request)
+        except PermissionDenied:
             return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
         if business.user_role != "business":
             return Response({"error": "Only business accounts can create listings"}, status=403)
@@ -114,29 +143,37 @@ class ListingCreateView(APIView):
 # Get claims for a specific listing (with business ownership verification)
 class ListingClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     
     def get_queryset(self):
+        business = get_profile_for_request_user(self.request)
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view claims.")
+
         listing_id = self.kwargs['listing_id']
-        
         # Verify the listing exists
-        if not FoodListing.objects.filter(listing_id=listing_id).exists():
+        try:
+            listing = FoodListing.objects.select_related('business').get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
             return Claim.objects.none()
         
-        # TODO: verify: if listing.business.user_id != request.user.id:
+        # if listing.business.user_id != request.user.id:
+        if listing.business.user_id != business.user.id:
+            raise PermissionDenied("You are not allowed to view claims for this listing.")
         
         return Claim.objects.filter(listing_id=listing_id).order_by('-claim_time')
 
 # Get all claims for a business's listings
 class BusinessClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     def get_queryset(self):
-        business_id = self.kwargs['business_id']
-        
+        business = get_profile_for_request_user(self.request)
+        if business.user_role != "business":
+            raise PermissionDenied("Only business accounts can view their claims.")
         # Get all listing IDs for this business
         business_listing_ids = FoodListing.objects.filter(
-            business_id=business_id
+            business=business
         ).values_list('listing_id', flat=True)
         
         # Get all claims for those listings
@@ -147,11 +184,33 @@ class BusinessClaimsView(generics.ListAPIView):
 class ClaimCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def post(self, request):
-        s = ClaimCreateSerializer(data=request.data, context={"request": request})
-        s.is_valid(raise_exception=True)
-        listing = s.validated_data["listing"]
-        customer = s.validated_data["customer"]
-
+        listing_id = request.data.get("listing_id")
+        if not listing_id:
+            return Response(
+                {"detail": "listing_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # find listing
+        try:
+            listing = FoodListing.objects.get(listing_id=listing_id)
+        except FoodListing.DoesNotExist:
+            return Response(
+                {"detail": "Listing not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+         # current logged-in user is the customer
+        try:
+            customer = get_profile_for_request_user(request)
+        except PermissionDenied:
+            return Response(
+                {"detail": "Customer profile not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if customer.user_role != "customer":
+            return Response(
+                {"detail": "Only customers can create claims."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         # create claim 
         claim = Claim.objects.create(
             listing=listing, 
@@ -159,7 +218,7 @@ class ClaimCreateView(APIView):
             claim_time=timezone.now()  
         )
 
-        # mark listing claimed (simple demo)
+        # mark listing claimed
         FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)
 
         return Response(ClaimSerializer(claim).data, status=201)
@@ -168,10 +227,8 @@ class UserClaimsView(generics.ListAPIView):
     serializer_class = ClaimSerializer
     permission_classes = [permissions.IsAuthenticated]
     def get_queryset(self):
-        user_id = self.kwargs["user_id"]
-        if int(user_id) != self.request.user.id:
-            return Claim.objects.none()
-        return Claim.objects.filter(customer_id=user_id).order_by("-claim_time")
+        customer = get_profile_for_request_user(self.request)
+        return Claim.objects.filter(customer=customer).order_by("-claim_time")
 
 # Accept or deny a claim
 class ClaimUpdateView(APIView):
@@ -186,9 +243,12 @@ class ClaimUpdateView(APIView):
             claim = Claim.objects.get(claim_id=claim_id)
         except Claim.DoesNotExist:
             return Response({'error': 'Claim not found'}, status=status.HTTP_404_NOT_FOUND)
-        
+        actor = get_profile_for_request_user(request)
         listing = claim.listing
-        
+        if actor.user_role != "business" or claim.listing.business_id != actor.user_id:
+            raise PermissionDenied("Only the business that owns this listing can update its claims.")
+
+        listing = claim.listing
         if action == 'accept':
             # Mark listing as claimed (keep it claimed)
             FoodListing.objects.filter(pk=listing.pk).update(is_claimed=True)
@@ -203,9 +263,9 @@ class ClaimUpdateView(APIView):
 
 # Get admin dashboard statistics
 class AdminStatsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def get(self, request):
-        
-        # TODO: Add admin authentication check
+        require_admin(request)
         
         total_users = AppUser.objects.count()
         total_customers = AppUser.objects.filter(user_role='customer').count()
@@ -224,21 +284,44 @@ class AdminStatsView(APIView):
             'total_reports': total_reports,
             'claimed_listings': claimed_listings,
         })
+def require_admin(request):
+    profile = get_profile_for_request_user(request)
+    if profile.user_role != "admin":
+        raise PermissionDenied("Not authorized")
 
+    return profile
 # Get all users for admin
 class AdminUsersView(generics.ListAPIView):
     
-    # TODO: Add admin authentication check
+    # admin authentication check
     
     serializer_class = AppUserSerializer
-    queryset = AppUser.objects.all().order_by('-user_id')
+    permission_classes = [permissions.IsAuthenticated]
+    def get_queryset(self):
+        require_admin(self.request)
+        return AppUser.objects.all().order_by('-user_id')
+class AdminUserDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, user_id):
+        #Admin-only: delete an AppUser (and their profile).
+        require_admin(request)
+
+        try:
+            user = AppUser.objects.get(user_id=user_id)
+        except AppUser.DoesNotExist:
+            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 # Get all reports
 class AdminReportsView(APIView):
-
-    # TODO: Add admin authentication check
+    permission_classes = [permissions.IsAuthenticated]
+    # admin authentication check
     
     def get(self, request):
+        require_admin(request)
         reports = Report.objects.select_related('listing', 'reported_by').all().order_by('-report_id')
         
         data = []
@@ -253,3 +336,41 @@ class AdminReportsView(APIView):
             })
         
         return Response(data)
+
+class AdminReportResolveView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, report_id):
+        # Admin-only: resolve a report.
+        require_admin(request)
+
+        action = request.data.get("action")
+        if action not in ["remove_listing", "dismiss"]:
+            return Response(
+                {"error": 'Action must be "remove_listing" or "dismiss"'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            report = Report.objects.select_related("listing").get(report_id=report_id)
+        except Report.DoesNotExist:
+            return Response({"error": "Report not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        listing = report.listing
+
+        if action == "remove_listing":
+            # delete related claims first
+            Claim.objects.filter(listing=listing).delete()
+            listing.delete()
+            report.delete()
+            return Response(
+                {"message": "Listing removed and report resolved"},
+                status=status.HTTP_200_OK
+            )
+
+        # action == "dismiss"
+        report.delete()
+        return Response(
+            {"message": "Report dismissed"},
+            status=status.HTTP_200_OK
+        )

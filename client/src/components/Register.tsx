@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { register as apiRegister, getMe } from '@/lib/api';
+import { register as apiRegister } from '@/lib/api';
 /* Account type - user can choose between customer (browse food) or business (post food) */
 type AccountType = 'customer' | 'business'
 
@@ -28,7 +28,7 @@ export default function Register() {
     setIsLoading(true)
     setErr(null);
      try {
-      await apiRegister({
+      const payload = await apiRegister({
         username,
         email,
         password,
@@ -37,9 +37,22 @@ export default function Register() {
         last_name: lastName,
         phone_number: phone,
       });
-      const me = await getMe();
-      if (me.user_role === 'business') navigate('/business');
+      const user = payload.user
+      if (user) {
+        // Save role and display name for Header
+        localStorage.setItem('user_role', user.user_role)
+
+        const displayName =
+          [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username
+        localStorage.setItem('user_name', displayName)
+      }
+      localStorage.setItem('user_id', String(user.user_id))
+      if (user?.user_role === 'business') navigate('/business');
+      else if (user?.user_role === 'admin') {
+        navigate('/admin')
+      }
       else navigate('/');
+      window.location.reload()
     } catch (e: any) {
       setErr(e?.message || 'Registration failed');
     } finally {

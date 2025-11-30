@@ -17,15 +17,28 @@ export default function Login() {
   //Handle form submission 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
+    
     setErr(null);
+    setIsLoading(true)
 
     try {
-      await login(username, password);
-      const me = await getMe();
-      if (me.user_role === 'business') navigate('/business');
-      else navigate('/');
-    } catch (e: any) {
+      await login(username, password)
+      const me = await getMe()
+      localStorage.setItem('user_role', me.user_role)
+      localStorage.setItem(
+        'user_name',
+        `${me.first_name} ${me.last_name}`.trim()
+      )
+      localStorage.setItem('user_id', String(me.user_id))
+      if (me.user_role === 'business') {
+        window.location.href = '/business'
+      } else if (me.user_role === 'admin') {
+        window.location.href = '/admin'
+      } else {
+        window.location.href = '/'
+      }
+    }
+    catch (e: any) {
       setErr(e?.message || 'Login failed');
     } finally {
       setIsLoading(false);
