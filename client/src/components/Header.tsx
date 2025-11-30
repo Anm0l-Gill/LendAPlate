@@ -1,5 +1,3 @@
-/* Modern Header component - logo, navigation, and auth buttons */
-
 import { useState, useEffect  } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -28,6 +26,7 @@ export default function Header() {
   const [userName, setUserName] = useState<string>(
     localStorage.getItem('user_name') || 'Guest'
   )
+
   useEffect(() => {
     const syncAuthState = () => {
       const logged = isLoggedIn()
@@ -45,21 +44,7 @@ export default function Header() {
     window.removeEventListener('authChanged', syncAuthState)
   }
 }, [])
-  /* Returns a colored badge based on user's role (Admin=red, Business=blue, Customer=green) */
-  const getRoleBadge = () => {
-    if (!loggedIn || userRole === 'guest') return null
-    switch (userRole) {
-      case 'admin':
-        return <span className="px-3 py-1.5 text-xs font-semibold bg-red-100/80 text-red-700 rounded-full border border-red-200">Admin</span>
-      case 'business':
-        return <span className="px-3 py-1.5 text-xs font-semibold bg-blue-100/80 text-blue-700 rounded-full border border-blue-200">Business</span>
-      default:
-        return <span className="px-3 py-1.5 text-xs font-semibold bg-green-100/80 text-green-700 rounded-full border border-green-200">Customer</span>
-    }
-  }
-  
-  
-  
+
   /* Get user initials for avatar */
   const getInitials = (name: string) => {
     return name
@@ -75,30 +60,25 @@ export default function Header() {
   const handleLogout = () => {
     // Logout logic
     apiLogout()
+    setLoggedIn(false)
+    setUserRole('guest')
+    setUserName('Guest')
     navigate('/login')
   }
 
   /* Navigation items based on user role */
   const getNavItems = () => {
-    const items = [
-      { path: '/', label: 'Home', showFor: ['customer', 'business', 'admin', 'guest'] }
-    ]
+    const items = []
 
-    // Only show Business tab for business accounts
-    if (userRole === 'business') {
-      items.push({ path: '/business', label: 'Business', showFor: ['business'] })
+    // Business tab only for business and admin users
+    if (userRole === 'business' || userRole === 'admin') {
+      items.push({ path: '/business', label: 'Business' })
     }
+
+    // Admin tab only for admin users
     if (userRole === 'admin') {
-      items.push({ path: '/admin', label: 'Admin', showFor: ['admin'] })
+      items.push({ path: '/admin', label: 'Admin' })
     }
-
-    if (loggedIn && userRole !== 'guest') {
-    items.push({
-      path: '/profile',
-      label: 'Profile',
-      showFor: ['customer', 'business', 'admin']
-    })
-  }
 
     return items
   }
@@ -119,16 +99,6 @@ export default function Header() {
             </span>
           </Link>
 
-          {/* Right side: role badge and dev admin button */}
-          <div className="flex items-center space-x-4">
-            {/* "Hello user" only when logged in */}
-            {loggedIn && userName !== 'Guest' && (
-              <p className="text-sm md:text-base text-gray-700 font-medium">
-                Hello <span className="font-semibold">{userName}</span>
-              </p>
-            )}
-            {loggedIn && getRoleBadge()}
-            </div>
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-1">
             {navItems.map((item) => {
@@ -278,17 +248,6 @@ export default function Header() {
                 </Button>
                 <Button
                   variant="ghost"
-                  className="w-full justify-start"
-                  onClick={() => {
-                    navigate('/settings')
-                    setMobileMenuOpen(false)
-                  }}
-                >
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </Button>
-                <Button
-                  variant="ghost"
                   className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
                   onClick={() => {
                     handleLogout()
@@ -303,7 +262,6 @@ export default function Header() {
           </div>
         )}
       </div>
-    
     </header>
   )
 }
