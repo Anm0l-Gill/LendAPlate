@@ -127,31 +127,25 @@ class ListingListView(generics.ListAPIView):
     lookup_field = "listing_id"
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
-class ListingDetailView(generics.RetrieveAPIView):
+
+class ListingDetailView(generics.RetrieveUpdateAPIView):
     queryset = FoodListing.objects.all()
     serializer_class = FoodListingSerializer
     lookup_field = "listing_id"
-    permission_classes = [permissions.AllowAny]
-    
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
     def delete(self, request, listing_id):
-        # Admin-only delete endpoint for a listing
+        # Admin-only delete endpoint for a listing.
         require_admin(request)
 
         try:
             listing = FoodListing.objects.get(listing_id=listing_id)
         except FoodListing.DoesNotExist:
-            return Response(
-                {"error": "Listing not found"}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "Listing not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        # Delete the listing
         listing.delete()
-        
-        return Response(
-            {"message": "Listing deleted successfully"},
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 # Create a new food listing (for businesses)
 class ListingCreateView(APIView):
