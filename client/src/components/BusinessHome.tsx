@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-
-import { getBusinessListings, getBusinessClaims, createListing, updateClaim, type Listing, type Claim } from '@/lib/api'
+import { getBusinessListings, getBusinessClaims, createListing, updateClaim, type Listing, type Claim, updateListing, } from '@/lib/api'
 
 /* Food images for business listings */
 import breadImg from '@/assets/bread.jpg'
@@ -32,6 +31,9 @@ export default function BusinessHome() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
 const [error, setError] = useState<string | null>(null)
+
+const [isEditing, setIsEditing] = useState(false)
+const [editingListing, setEditingListing] = useState<Listing | null>(null)
 
   /* Form state for creating new food listing */
   const [newListing, setNewListing] = useState({
@@ -98,49 +100,70 @@ const [error, setError] = useState<string | null>(null)
 
   /* Handle creating a new food listing - saves to database */
   const handleCreateListing = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsCreating(true)
+  e.preventDefault()
+  setIsCreating(true)
 
-    try {
-      // Build listing object for API
-      const listingData = {
-        title: newListing.title,
-        description: newListing.description,
-        quantity: parseInt(newListing.quantity),
-        category: newListing.category,
-        pickup_start: newListing.pickupStart ? new Date(newListing.pickupStart).toISOString() : undefined,
-        pickup_end: newListing.pickupEnd ? new Date(newListing.pickupEnd).toISOString() : undefined,
-        expiration_date: newListing.expiry ? new Date(newListing.expiry).toISOString() : undefined,
-        price: 0.00
-      }
-
-      // Create listing in database
-      const createdListing = await createListing(listingData)
-      
-      // Add to local state
-      setListings(prev => [createdListing, ...prev])
-      
-      // Close modal and reset form
-      setShowCreateModal(false)
-      setNewListing({
-        title: '',
-        description: '',
-        category: '',
-        quantity: '',
-        pickupStart: '',
-        pickupEnd: '',
-        expiry: ''
-      })
-      
-      alert('Listing created successfully!')
-    } catch (error) {
-      console.error('Failed to create listing:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create listing'
-      alert(errorMessage)
-    } finally {
-      setIsCreating(false)
+  try {
+    const listingData = {
+      title: newListing.title,
+      description: newListing.description,
+      quantity: parseInt(newListing.quantity),
+      category: newListing.category,
+      pickup_start: newListing.pickupStart
+        ? new Date(newListing.pickupStart).toISOString()
+        : undefined,
+      pickup_end: newListing.pickupEnd
+        ? new Date(newListing.pickupEnd).toISOString()
+        : undefined,
+      expiration_date: newListing.expiry
+        ? new Date(newListing.expiry).toISOString()
+        : undefined,
+      price: 0.0,
     }
+
+    let savedListing: Listing
+
+    if (isEditing && editingListing) {
+      // EDIT
+      savedListing = await updateListing(editingListing.listing_id, listingData)
+
+      // update the listing in local state
+      setListings(prev =>
+        prev.map(l =>
+          l.listing_id === savedListing.listing_id ? savedListing : l
+        )
+      )
+
+      alert('Listing updated successfully!')
+    } else {
+      // CREATE (old behaviour)
+      savedListing = await createListing(listingData)
+      setListings(prev => [savedListing, ...prev])
+      alert('Listing created successfully!')
+    }
+
+    setShowCreateModal(false)
+    setNewListing({
+      title: '',
+      description: '',
+      category: '',
+      quantity: '',
+      pickupStart: '',
+      pickupEnd: '',
+      expiry: '',
+    })
+    setIsEditing(false)
+    setEditingListing(null)
+  } catch (error) {
+    console.error('Failed to save listing:', error)
+    const errorMessage =
+      error instanceof Error ? error.message : 'Failed to save listing'
+    alert(errorMessage)
+  } finally {
+    setIsCreating(false)
   }
+}
+
 
    /* Format pickup window from database timestamps */
   const formatPickupWindow = (start: string | null, end: string | null) => {
@@ -215,9 +238,27 @@ const [error, setError] = useState<string | null>(null)
             <h1 className="text-4xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
               My Food Listings
             </h1>
-            <Button onClick={() => setShowCreateModal(true)} className="h-11 px-6 rounded-xl bg-gradient-to-r from-green-600 to-green-700">
+            <Button
+              onClick={() => {
+                // create mode
+                setIsEditing(false)
+                setEditingListing(null)
+                setNewListing({
+                  title: '',
+                  description: '',
+                  category: '',
+                  quantity: '',
+                  pickupStart: '',
+                  pickupEnd: '',
+                  expiry: ''
+                })
+                setShowCreateModal(true)
+              }}
+              className="h-11 px-6 rounded-xl bg-gradient-to-r from-green-600 to-green-700"
+            >
               + Create New Listing
-            </Button>
+              </Button>
+
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -270,10 +311,35 @@ const [error, setError] = useState<string | null>(null)
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button variant="outline" className="w-full h-10 rounded-xl">
-                    Edit Listing
-                  </Button>
+                <Button
+                  variant="outline"
+                  className="w-full h-10 rounded-xl"
+                  onClick={() => {
+                    // edit mode
+                    setIsEditing(true)
+                    setEditingListing(listing)
+                    setNewListing({
+                      title: listing.title,
+                      description: listing.description ?? '',
+                      category: listing.category ?? '',
+                      quantity: String(listing.quantity),
+                      pickupStart: listing.pickup_start
+                        ? new Date(listing.pickup_start).toISOString().slice(0, 16)
+                        : '',
+                      pickupEnd: listing.pickup_end
+                        ? new Date(listing.pickup_end).toISOString().slice(0, 16)
+                        : '',
+                      expiry: listing.expiration_date
+                      ? new Date(listing.expiration_date).toISOString().slice(0, 16)
+                      : '',
+                      })
+                      setShowCreateModal(true)
+                        }}
+                    >
+                      Edit Listing
+                    </Button>
                 </CardFooter>
+
               </Card>
             ))}
           </div>
@@ -357,7 +423,7 @@ const [error, setError] = useState<string | null>(null)
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
             <CardHeader>
-              <CardTitle>Create New Listing</CardTitle>
+              <CardTitle>{isEditing ? 'Edit Listing' : 'Create New Listing'}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateListing} className="space-y-4">
@@ -460,7 +526,7 @@ const [error, setError] = useState<string | null>(null)
                 disabled={isCreating}
                 className="flex-1 rounded-xl bg-gradient-to-r from-green-600 to-green-700"
               >
-                {isCreating ? 'Creating...' : 'Create Listing'}
+                {isCreating ? (isEditing ? 'Saving...' : 'Creating...') : isEditing ? 'Save Changes' : 'Create Listing'}
               </Button>
             </CardFooter>
           </Card>

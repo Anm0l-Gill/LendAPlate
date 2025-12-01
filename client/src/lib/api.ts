@@ -306,6 +306,41 @@ export async function createListing(listingData: {
 }
 
 /**
+ * Update an existing food listing (for businesses)
+ */
+export async function updateListing(
+  listingId: number,
+  listingData: {
+    title?: string;
+    description?: string;
+    quantity?: number;
+    category?: string;
+    pickup_start?: string;
+    pickup_end?: string;
+    expiration_date?: string;
+    price?: number;
+  }
+): Promise<Listing> {
+  const response = await authFetch(`${API_BASE_URL}/listings/${listingId}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(listingData),
+  });
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      (body && (body.error || body.detail)) || 'Failed to update listing';
+    throw new Error(message);
+  }
+
+  return body as Listing;
+}
+
+/**
  * Get all claims for a specific listing
  */
 export async function getListingClaims(listingId: number): Promise<Claim[]> {
