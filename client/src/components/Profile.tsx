@@ -9,7 +9,7 @@ import { getMe, getUserClaims, submitReport, type Claim as ApiClaim } from '@/li
 type ClaimStatus = 'upcoming' | 'completed' | 'cancelled'
 type ClaimCard = {
   id: number
-  listingId: number
+  listingId: number | null 
   title: string
   businessName: string
   claimedAt: string
@@ -31,6 +31,7 @@ export default function Profile() {
   const [error, setError] = useState<string | null>(null)
 
   const [newReport, setNewReport] = useState('')
+  const [selectedListingId, setSelectedListingId] = useState<number | ''>('')
   const [isSubmittingReport, setIsSubmittingReport] = useState(false)
   useEffect(() => {
     let mounted = true
@@ -60,7 +61,7 @@ export default function Profile() {
           }
           return {
             id: c.claim_id,
-            listingId: listing?.listing_id ?? 0,
+            listingId: listing?.listing_id ?? null,
             title: listing?.title ?? 'Listing',
             businessName,
             claimedAt: new Date(c.claim_time).toLocaleString('en-US', {
@@ -119,11 +120,17 @@ const handleSubmitReport = async (e: FormEvent) => {
       alert('You have no claimed listings to report yet.')
       return
     }
-    const targetListingId = claims[0].listingId
+    if (selectedListingId === '') {
+      alert('Please select which listing this report is about.')
+      return
+    }
+
+    const targetListingId = selectedListingId as number
     if (!targetListingId) {
       alert('Could not find a listing to attach this report to.')
       return
     }
+    
     try {
       setIsSubmittingReport(true)
       await submitReport({
@@ -132,6 +139,7 @@ const handleSubmitReport = async (e: FormEvent) => {
       })
       alert('Report submitted successfully!')
       setNewReport('')
+      setSelectedListingId('')
     } catch (err: any) {
       console.error('Failed to submit report', err)
       alert(err?.message || 'Failed to submit report')
@@ -274,6 +282,29 @@ if (loading) {
                 <p className="text-sm text-muted-foreground">
                   Report an issue with a listing, a pickup, or share feedback about LendAPlate.
                 </p>
+                <div className="space-y-1">
+                <label className="text-sm font-semibold text-foreground">
+                  Which listing is this about?
+                </label>
+                <select
+                  value={selectedListingId === '' ? '' : String(selectedListingId)}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setSelectedListingId(v === '' ? '' : Number(v))
+                  }}
+                  className="w-full h-11 rounded-xl border-2 border-green-100 px-3 text-sm bg-white/80 outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  disabled={claims.length === 0}
+                >
+                  <option value="">Select a listing you claimed</option>
+                  {claims
+                    .filter((c) => c.listingId !== null)
+                    .map((c) => (
+                      <option key={c.id} value={c.listingId ?? undefined}>
+                        {c.title} — {c.businessName}
+                      </option>
+                    ))}
+                </select>
+              </div>
                 <textarea
                   value={newReport}
                   onChange={(e) => setNewReport(e.target.value)}
