@@ -210,6 +210,37 @@ export async function getMe(): Promise<Business | Customer> {
   return res.json();
 }
 
+
+/**
+ * Update the logged-in user's profile information
+ * (first_name, last_name, email_address, phone_number, etc.)
+ */
+export async function updateMe(data: {
+  first_name?: string;
+  last_name?: string;
+  email_address?: string;
+  phone_number?: string;
+}): Promise<Business | Customer> {
+  const res = await authFetch(`${API_BASE_URL}/auth/me/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  });
+
+  const body = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    const message =
+      (body && (body.error || body.detail)) || 'Failed to update profile';
+    throw new Error(message);
+  }
+
+  return body as Business | Customer;
+}
+
+
 /**
  * Get all food listings
  */

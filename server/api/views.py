@@ -120,6 +120,20 @@ class MeView(APIView):
     def get(self, request):
         profile = get_profile_for_request_user(request)
         return Response(AppUserSerializer(profile).data)
+    
+    def patch(self, request):
+        #allowed to update profile using patch: first name, last name, username
+        profile = get_profile_for_request_user(request)
+
+        serializer = AppUserSerializer(
+            profile,
+            data=request.data,
+            partial=True,  # only update the fields that are provided
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
         
 class ListingListView(generics.ListAPIView):
     queryset = FoodListing.objects.order_by("-created_at")
