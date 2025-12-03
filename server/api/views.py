@@ -164,16 +164,45 @@ class ListingDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def delete(self, request, listing_id):
-        # Admin-only delete endpoint for a listing.
-        require_admin(request)
-
+        # Delete a listing - admin can delete any, business can delete their own
         try:
             listing = FoodListing.objects.get(listing_id=listing_id)
         except FoodListing.DoesNotExist:
-            return Response({"error": "Listing not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "Listing not found"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-        listing.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        # Get the user's profile
+        try:
+            profile = get_profile_for_request_user(request)
+        except PermissionDenied:
+            return Response(
+                {"error": "Authentication required"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        # Check permissions: admin can delete any, business can only delete their own
+        if profile.user_role == 'admin':
+            # Admin can delete any listing
+            listing.delete()
+            return Response(
+                {"message": "Listing deleted successfully"},
+                status=status.HTTP_204_NO_CONTENT
+            )
+        elif profile.user_role == 'business' and listing.business_id == profile.user_id:
+            # Business can only delete their own listings
+            listing.delete()
+            return Response(
+                {"message": "Listing deleted successfully"},
+                status=status.HTTP_204_NO_CONTENT
+            )
+        else:
+            # Not authorized
+            return Response(
+                {"error": "You are not authorized to delete this listing"},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
 
 # Create a new food listing (for businesses)
