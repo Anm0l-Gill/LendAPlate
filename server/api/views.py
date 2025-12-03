@@ -122,13 +122,28 @@ class MeView(APIView):
         return Response(AppUserSerializer(profile).data)
     
     def patch(self, request):
-        #allowed to update profile using patch: first name, last name, username
         profile = get_profile_for_request_user(request)
+
+        # Check for duplicate email
+        email = request.data.get('email_address')
+        if email and AppUser.objects.filter(email_address=email).exclude(user_id=profile.user_id).exists():
+            return Response(
+                {"error": "This email is already in use by another account"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Check for duplicate phone
+        phone = request.data.get('phone_number')
+        if phone and AppUser.objects.filter(phone_number=phone).exclude(user_id=profile.user_id).exists():
+            return Response(
+                {"error": "This phone number is already in use by another account"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         serializer = AppUserSerializer(
             profile,
             data=request.data,
-            partial=True,  # only update the fields that are provided
+            partial=True,
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -465,3 +480,65 @@ class AdminReportResolveView(APIView):
             {"message": "Report dismissed"},
             status=status.HTTP_200_OK
         )
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        current_password = request.data.get('current_password')
+        new_password = request.data.get('new_password')
+
+        if not current_password or not new_password:
+            return Response(
+                {"error": "Both current and new password are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Verify current password
+        user = request.user
+        if not user.check_password(current_password):
+            return Response(
+                {"error": "Current password is incorrect"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Validate new password length
+        if len(new_password) < 6:
+            return Response(
+                {"error": "New password must be at least 6 characters long"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Set new password
+        user.set_password(new_password)
+        user.save()
+
+        return Response(
+            {"message": "Password changed successfully"},
+            status=status.HTTP_200_OK
+        )
+
+
+class DeleteAccountView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request):
+        try:
+            # Get the AppUser profile
+            profile = get_profile_for_request_user(request)
+            
+            # Delete the AppUser profile (CASCADE will handle related records)
+            profile.delete()
+            
+            # Delete the Django User
+            request.user.delete()
+            
+            return Response(
+                {"message": "Account deleted successfully"},
+                status=status.HTTP_204_NO_CONTENT
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

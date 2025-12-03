@@ -547,6 +547,49 @@ export async function getProfileData(): Promise<{
 }
 
 /**
+ * Change user password
+ */
+export async function changePassword(data: {
+  current_password: string;
+  new_password: string;
+}): Promise<void> {
+  const res = await authFetch(`${API_BASE_URL}/auth/change-password/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  });
+
+  const body = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    const message =
+      (body && (body.error || body.detail)) || 'Failed to change password';
+    throw new Error(message);
+  }
+}
+
+/**
+ * Delete user account
+ */
+export async function deleteAccount(): Promise<void> {
+  const res = await authFetch(`${API_BASE_URL}/auth/delete-account/`, {
+    method: 'DELETE',
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const message =
+      (body && (body.error || body.detail)) || 'Failed to delete account';
+    throw new Error(message);
+  }
+
+  // Clear tokens after successful deletion
+  logout();
+}
+
+/**
  * Health check endpoint
  */
 export async function healthCheck(): Promise<{ status: string }> {
