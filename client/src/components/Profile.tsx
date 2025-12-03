@@ -33,6 +33,7 @@ export default function Profile() {
   const [newReport, setNewReport] = useState('')
   const [selectedListingId, setSelectedListingId] = useState<number | ''>('')
   const [isSubmittingReport, setIsSubmittingReport] = useState(false)
+
   useEffect(() => {
     let mounted = true
 
@@ -110,7 +111,8 @@ export default function Profile() {
       mounted = false
     }
   }, [])
-const handleSubmitReport = async (e: FormEvent) => {
+
+  const handleSubmitReport = async (e: FormEvent) => {
     e.preventDefault()
     if (!newReport.trim()) {
       alert('Please describe your issue or feedback before submitting.')
@@ -153,7 +155,8 @@ const handleSubmitReport = async (e: FormEvent) => {
     if (status === 'completed') return 'bg-green-100 text-green-700 border-green-200'
     return 'bg-slate-100 text-slate-700 border-slate-200'
   }
-if (loading) {
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-20 md:pb-8">
         <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -176,6 +179,9 @@ if (loading) {
       </div>
     )
   }
+
+  // Get the selected claim for display
+  const selectedClaim = claims.find(c => c.listingId === selectedListingId)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-amber-50 to-green-100 pb-20 md:pb-8">
@@ -278,44 +284,91 @@ if (loading) {
               <CardTitle className="text-xl">Reports & Feedback</CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmitReport} className="space-y-3">
+              <form onSubmit={handleSubmitReport} className="space-y-4">
                 <p className="text-sm text-muted-foreground">
                   Report an issue with a listing, a pickup, or share feedback about LendAPlate.
                 </p>
-                <div className="space-y-1">
-                <label className="text-sm font-semibold text-foreground">
-                  Which listing is this about?
-                </label>
-                <select
-                  value={selectedListingId === '' ? '' : String(selectedListingId)}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setSelectedListingId(v === '' ? '' : Number(v))
-                  }}
-                  className="w-full h-11 rounded-xl border-2 border-green-100 px-3 text-sm bg-white/80 outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                  disabled={claims.length === 0}
-                >
-                  <option value="">Select a listing you claimed</option>
-                  {claims
-                    .filter((c) => c.listingId !== null)
-                    .map((c) => (
-                      <option key={c.id} value={c.listingId ?? undefined}>
-                        {c.title} — {c.businessName}
-                      </option>
-                    ))}
-                </select>
-              </div>
-                <textarea
-                  value={newReport}
-                  onChange={(e) => setNewReport(e.target.value)}
-                  className="w-full min-h-[100px] rounded-xl border-2 border-green-100 p-3 text-sm outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-y bg-white/70"
-                  placeholder="Describe what happened, where, and when..."
-                />
-                <div className="flex justify-end">
+
+                {/* Custom styled select dropdown */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-foreground">
+                    Which listing is this about?
+                  </label>
+                  
+                  {claims.length === 0 ? (
+                    <div className="h-12 rounded-xl border-2 border-green-100 bg-gray-50 px-4 flex items-center text-sm text-muted-foreground">
+                      No claimed listings available
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <select
+                        value={selectedListingId === '' ? '' : String(selectedListingId)}
+                        onChange={(e) => {
+                          const v = e.target.value
+                          setSelectedListingId(v === '' ? '' : Number(v))
+                        }}
+                        className="w-full h-12 rounded-xl border-2 border-green-100 px-4 pr-10 text-sm bg-white focus:border-green-500 focus:ring-2 focus:ring-green-500/20 outline-none appearance-none cursor-pointer transition-all hover:border-green-300"
+                        disabled={claims.length === 0}
+                      >
+                        <option value="">Select a listing you claimed</option>
+                        {claims
+                          .filter((c) => c.listingId !== null)
+                          .map((c) => (
+                            <option key={c.id} value={c.listingId ?? undefined}>
+                              {c.title} — {c.businessName}
+                            </option>
+                          ))}
+                      </select>
+                      
+                      {/* Custom dropdown arrow */}
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                        <svg 
+                          className="h-5 w-5 text-green-600" 
+                          xmlns="http://www.w3.org/2000/svg" 
+                          viewBox="0 0 20 20" 
+                          fill="currentColor"
+                        >
+                          <path 
+                            fillRule="evenodd" 
+                            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" 
+                            clipRule="evenodd" 
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Show selected listing info */}
+                  {selectedClaim && (
+                    <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <p className="text-xs text-muted-foreground">Selected:</p>
+                      <p className="text-sm font-medium text-foreground">{selectedClaim.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        From {selectedClaim.businessName} · Claimed {selectedClaim.claimedAt}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Textarea */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-foreground">
+                    Describe your issue or feedback
+                  </label>
+                  <textarea
+                    value={newReport}
+                    onChange={(e) => setNewReport(e.target.value)}
+                    className="w-full min-h-[120px] rounded-xl border-2 border-green-100 p-4 text-sm outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 resize-y bg-white transition-all"
+                    placeholder="Describe what happened, where, and when..."
+                  />
+                </div>
+
+                {/* Submit button */}
+                <div className="flex justify-end pt-2">
                   <Button
                     type="submit"
-                    disabled={isSubmittingReport}
-                    className="h-11 px-6 rounded-xl"
+                    disabled={isSubmittingReport || claims.length === 0}
+                    className="h-11 px-8 rounded-xl bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
                   >
                     {isSubmittingReport ? 'Submitting...' : 'Submit Report'}
                   </Button>
