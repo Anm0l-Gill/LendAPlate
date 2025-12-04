@@ -51,25 +51,6 @@ FOREIGN KEY (Listing_id) REFERENCES FOOD_LISTING(Listing_id) ON DELETE CASCADE,
 FOREIGN KEY (Customer_id) REFERENCES APP_USER(User_id) ON DELETE CASCADE
 );
 
-CREATE TABLE PAYMENT(
-Payment_id					BIGSERIAL 					                    NOT NULL UNIQUE,
-Card_number					VARCHAR(16) 				                    NOT NULL UNIQUE,
-Listing_id                  INT 				                            NOT NULL,
-User_id					    INT					                            NOT NULL,
-Status						BOOLEAN					                        NOT NULL,
-Date						TIMESTAMP                                       NOT NULL,
-PRIMARY KEY (Payment_id, Card_number, Listing_id, User_id)
-);
-
-CREATE TABLE CARD(
-Payment_id					INT 					                        NOT NULL UNIQUE,
-Expiration_date				DATE    				                        NOT NULL,
-Card_type					card_type_enum      		                    NOT NULL,
-CVV						    INT 					                        NOT NULL,
-Card_holder					VARCHAR(15)					                    NOT NULL,
-PRIMARY KEY (Payment_id)
-);
-
 CREATE TABLE REPORTS(
 Report_id                   BIGSERIAL                                       NOT NULL,
 Listing_id                  INT                                             NOT NULL,
