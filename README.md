@@ -4,9 +4,9 @@
 
 <hr>
 
-<p align="center">
+<div align="center">
   <strong>Rescue Food, Reduce Waste, Support Your Community</strong>
-</p>
+</div>
 
 <div align="center">
   <img src="./client/src/assets/listings-preview.png" alt="LendAPlate Screenshot" />
@@ -20,6 +20,8 @@ LendAPlate is a simple food-rescue and surplus-sharing platform designed to redu
 Restaurants, event hosts, and organizations can post extra food, while customers can browse, search, and claim items for pickup.
 
 This project is inspired by real food-rescue systems and focuses on sustainability, accessibility, and community impact.
+
+---
 
 ## Tech Stack
 
@@ -35,7 +37,9 @@ This project is inspired by real food-rescue systems and focuses on sustainabili
 
 **DevOps**
 - Docker Compose (frontend, backend, database)  
-- Seeded database with sample listings and admin account  
+- Seeded database with sample listings and admin account 
+
+---
 
 ## Key Features
 
@@ -54,6 +58,8 @@ This project is inspired by real food-rescue systems and focuses on sustainabili
 - Oversee platform usage  
 - Manage abuse reports  
 - Ensure fair use and listing accuracy  
+
+---
 
 ## Installation
 
